@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Küçə yazısı: Bakı və Sumqayıt</title>
-<meta name="claude:search" content="A GPS art and Strava art route planner for Baku. Type a number or short word, pick a travel mode, distance and area on a dark street map, and it finds running, walking or cycling routes on real streets that spell the text, with alternatives in other parts of the city and GPX export and a live mode that guides a runner turn by turn. Interface in Azerbaijani.">
+<meta name="claude:search" content="A GPS art and Strava art route planner for Baku. Type a number or short word, pick a travel mode, distance and area on a dark street map, and it finds running, walking or cycling routes on real streets that spell the text, with alternatives in other parts of the city and GPX, TCX and picture export, ready shapes, free drawing, share links and a live mode that guides a runner turn by turn. Interface in Azerbaijani.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0c1719;--panel:#122124;--raise:#1a2d31;--line:#2a4348;--ink:#eef5f3;--dim:#9db4b3;--a:#ff7a3d;--b:#35c9b4;--c:#b79bff;--d:#f2cd4c;--e:#ff8fb1;--f:#7fc4ff;--g:#b6db6b}
@@ -29,6 +29,14 @@ h1{font-size:25px;line-height:1.05;margin:0;font-weight:700}
 .seg label:has(:checked){background:var(--raise);color:var(--ink)}
 .seg label:has(:focus-visible),.ck:has(:focus-visible){outline:2px solid var(--a)}
 input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--a);cursor:pointer}
+#kinds label,.seg#city label{margin:0;font-size:16px;justify-content:center}
+.hint{display:block;color:var(--dim);font-size:14px;margin-top:6px}
+#p-shape{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#p-shape label{position:relative;display:grid;justify-items:center;justify-content:center;gap:3px;margin:0;padding:9px 2px 7px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:400;color:var(--dim);cursor:pointer}
+#p-shape svg{width:40px;height:36px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#p-shape input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}#p-shape label:has(:checked){background:var(--raise);border-color:var(--a);color:var(--ink)}#p-shape label:has(:focus-visible){outline:2px solid var(--a)}
+#pad{display:block;width:100%;height:200px;background:var(--bg);border:1px dashed var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+.row{display:grid;grid-template-columns:auto auto 1fr;gap:6px;margin-top:6px}.row button,.btn{display:grid!important;place-items:center;height:44px;padding:0 12px;margin:0!important;border:1px solid var(--line);border-radius:10px;background:var(--raise);font-size:15px!important;font-weight:500;position:relative;overflow:hidden;cursor:pointer}.btn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 .cks{display:flex;flex-wrap:wrap;gap:6px}
 .ck{position:relative;display:flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:22px;font-size:15px;color:var(--dim)}
 .ck:has(:checked){background:var(--raise);color:var(--ink);border-color:var(--b)}
@@ -52,7 +60,10 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--a);cursor:p
 <aside id="side">
 <h1>Küçə yazısı</h1><p id="sub">Bakı küçələrində rəqəm və söz yaz</p>
 <div class="f seg" id="city" role="radiogroup" aria-label="Şəhər" hidden></div>
-<div class="f"><label for="text">Nə yazırsan?</label><input id="text" name="text" maxlength="6" value="2027" autocomplete="off" spellcheck="false"></div>
+<div class="f seg" id="kinds" role="radiogroup" aria-label="Nə çəkirsən"><label><input type="radio" name="k" id="k-text" value="text" checked>Mətn</label><label><input type="radio" name="k" id="k-shape" value="shape">Forma</label><label><input type="radio" name="k" id="k-draw" value="draw">Rəsm</label></div>
+<div class="f" id="p-text"><label for="text">Nə yazırsan?</label><input id="text" name="text" maxlength="13" value="2027" autocomplete="off" spellcheck="false"><small class="hint">Boşluq ikinci sətrə keçirir: BAKI 2027</small></div>
+<div class="f" id="p-shape" role="radiogroup" aria-label="Forma" hidden></div>
+<div class="f" id="p-draw" hidden><canvas id="pad" aria-label="Rəsm sahəsi"></canvas><div class="row"><button id="d-undo">Geri al</button><button id="d-clear">Təmizlə</button><label class="btn">Şəkil yüklə<input type="file" id="d-file" accept="image/*"></label></div><small class="hint" id="d-note">Barmaqla çək və ya sadə loqo yüklə. Şəkil cihazından çıxmır.</small></div>
 <div class="f"><div class="seg" role="radiogroup" aria-label="Hərəkət növü"><label><input type="radio" name="m" id="m-walk" value="walk">Yeriyiş</label><label><input type="radio" name="m" id="m-run" value="run" checked>Qaçış</label><label><input type="radio" name="m" id="m-bike" value="bike">Velosiped</label></div></div>
 <div class="f"><label for="km">Təxmini məsafə <output id="kmo"></output></label><input type="range" id="km" min="3" max="40" value="6"></div>
 <div class="f"><label for="rad">Ərazinin radiusu <output id="rado"></output></label><input type="range" id="rad" min="1" max="6" step="0.5" value="3"></div>
@@ -63,25 +74,25 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--a);cursor:p
 <style>
 #zoom{position:fixed;right:12px;top:12px;display:grid;gap:6px}
 #zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:22px;display:grid;place-items:center}
-#info{position:fixed;left:394px;right:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto auto auto 1fr auto;gap:8px 26px;align-items:center}
+#info{position:fixed;left:394px;right:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto auto auto 1fr auto;gap:10px 26px;align-items:center}
 #info div b{display:block;font-size:26px;line-height:1.05}#info div small{color:var(--dim);font-size:14px}
 #mix{font-size:14px;color:var(--dim)}#mix i{display:flex;height:9px;border-radius:5px;overflow:hidden;margin-bottom:6px;gap:2px}#mix i u{display:block}
 #mix span{white-space:nowrap;margin-right:12px}#mix span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--q);margin-right:5px}
 .act{display:flex;gap:8px;align-items:center}
-#gpx{height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--ink);color:#0c1719;font-weight:700;white-space:nowrap}
-#run{height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--a);color:#1c0c03;font-weight:700;white-space:nowrap}#try{height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--dim);white-space:nowrap}
+#send,#files{height:46px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:#0c1719;font-weight:700;white-space:nowrap}#files{background:var(--raise);color:var(--ink)}button.ck{background:none;cursor:pointer}#tools{grid-column:1/-1}
+#run{height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--a);color:#1c0c03;font-weight:700;white-space:nowrap}
 #tip{position:fixed;left:50%;transform:translateX(-50%);top:14px;margin-left:185px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:9px 16px;font-size:15px;color:var(--dim);white-space:nowrap}
 #osm{position:fixed;right:64px;top:12px;font-size:13px;color:var(--dim);background:#0c1719cc;padding:3px 8px;border-radius:6px}#osm a{color:inherit}
 #info .ck{white-space:nowrap}
 @media(max-width:1480px){#tip{display:none}#info{grid-template-columns:auto auto auto 1fr}#mix{grid-column:1/-1;order:9}.act{justify-self:end}}
 @media(max-width:860px){
 #map{height:52%;bottom:auto}#side{left:0;right:0;top:52%;bottom:0;width:auto;border-radius:14px 14px 0 0;border-width:1px 0 0;padding-bottom:30px}
-#info{position:static;margin:14px 0 0;background:var(--bg);grid-template-columns:repeat(3,auto);gap:12px 14px}#mix,.act{grid-column:1/-1;justify-self:stretch}.act{flex-wrap:wrap}#gpx,#run{flex:1 1 40%}#run{order:-1;flex-basis:100%;height:54px;font-size:19px}#try,.act .ck{flex:1 1 30%;justify-content:center}#osm{right:auto;left:8px;top:8px}#info div b{font-size:23px}}
+#info{position:static;margin:14px 0 0;background:var(--bg);grid-template-columns:repeat(3,auto);gap:12px 14px}#mix,.act{grid-column:1/-1;justify-self:stretch}.act{flex-wrap:wrap}#send,#files{flex:1 1 40%;height:50px}#run{flex-basis:100%;height:54px;font-size:19px}#mix{order:9}#osm{right:auto;left:8px;top:8px}#info div b{font-size:23px}}
 </style>
 <div id="zoom"><button id="zi" aria-label="Yaxınlaşdır">+</button><button id="zo" aria-label="Uzaqlaşdır">−</button><button id="zf" aria-label="Marşrutu göstər"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></button></div>
 <div id="tip">Ərazini seçmək üçün xəritəyə kliklə</div>
 <div id="osm">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></div>
-<section id="info" aria-label="Seçilmiş marşrut" hidden><div><b id="i-s"></b><small>oxşarlıq</small></div><div><b id="i-k"></b><small>məsafə</small></div><div><b id="i-t"></b><small id="i-tl">vaxt</small></div><div id="mix"></div><div class="act"><label class="ck"><input type="checkbox" id="tg">Hədəf forma</label><button id="gpx">GPX yüklə</button><button id="run">Qaçışa başla</button><button id="try">Sınaq gedişi</button></div></section>
+<section id="info" aria-label="Seçilmiş marşrut" hidden><div><b id="i-s"></b><small>oxşarlıq</small></div><div><b id="i-k"></b><small>məsafə</small></div><div><b id="i-t"></b><small id="i-tl">vaxt</small></div><div id="mix"></div><div class="act"><button id="run">Qaçışa başla</button><button id="send">Dostuna göndər</button><button id="files">Strava və fayllar</button></div><div class="cks" id="tools"><label class="ck"><input type="checkbox" id="tg">Hədəf forma</label><label class="ck" id="edl"><input type="checkbox" id="ed">Əllə düzəlt</label><button class="ck" id="undo" hidden>Düzəlişi geri al</button><button class="ck" id="try">Sınaq gedişi</button></div></section>
 <style>
 .run #side,.run #info,.run #tip{display:none}.run #map{height:100%}
 #live{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(520px,calc(100% - 24px));background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:16px}
@@ -93,9 +104,23 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--a);cursor:p
 #l-n{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}#l-n b{display:block;font-size:26px;line-height:1.1}#l-n small{color:var(--dim);font-size:14px}
 #l-sim{margin:10px 0 0;text-align:center;font-size:14px;color:var(--d)}
 </style>
+<style>
+dialog{width:min(480px,calc(100% - 24px));max-height:88dvh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px}dialog::backdrop{background:#060c0ecc}
+dialog h2{font-size:23px;line-height:1.1;margin:0 48px 12px 0}dialog h3{font-size:18px;margin:18px 0 6px}dialog ol{margin:0;padding-left:22px}dialog li{margin:5px 0}dialog p{margin:8px 0 0;color:var(--dim);font-size:15px}dialog p.w{color:var(--d)}
+#o-x{position:absolute;right:12px;top:12px;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--raise);font-size:20px}
+.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.dl button{min-height:58px;border:1px solid var(--line);border-radius:10px;background:var(--raise);font-weight:700;line-height:1.15;padding:6px}.dl small{display:block;font-weight:400;color:var(--dim);font-size:14px}dialog a{color:var(--b)}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;background:var(--ink);color:#0c1719;font-weight:600;padding:11px 18px;border-radius:24px;max-width:calc(100% - 32px);text-align:center}
+</style>
+<div id="toast" role="status" hidden></div>
+<dialog id="out" aria-labelledby="o-h"><button id="o-x" aria-label="Bağla">✕</button><h2 id="o-h">Strava ilə işlətmək</h2>
+<h3>Ən asan yol: telefonda, pulsuz</h3><ol><li>Strava-nı aç, qeydi başlat (Record → Start).</li><li>Bura qayıt, <b>Qaçışa başla</b> bas. Yolu bu səhifə göstərir, Strava arxada yazır.</li><li>Bitəndə Strava-da saxla. Yazı xəritədə görünəcək.</li></ol>
+<h3>Marşrutu Strava-nın içinə salmaq</h3><ol><li>Aşağıdan <b>GPX</b> yüklə.</li><li><a href="https://www.strava.com/routes/new" target="_blank" rel="noopener">strava.com</a> saytını brauzerdə aç: Dashboard → My Routes → Create New Route, yükləmə düyməsi ilə faylı seç, Save bas.</li><li>Strava tətbiqində Record ekranında <b>Add Route</b> ilə seç.</li></ol>
+<p class="w">Faylı Strava tətbiqində "fəaliyyət" kimi idxal etmə: marşrut yox, qaçılmamış qaçış kimi yazıla bilər.</p>
+<h3>Fayllar</h3><div class="dl"><button id="gpx">GPX<small>Strava, Komoot</small></button><button id="tcx">TCX<small>Garmin, saat</small></button><button id="png">Şəkil<small>story üçün</small></button></div></dialog>
 <section id="live" aria-label="Canlı rejim" aria-live="polite" hidden><div id="l-top"><svg id="l-i" viewBox="0 0 44 44" aria-hidden="true"></svg><div><b id="l-b"></b><span id="l-s"></span></div><button id="l-x">Dayan</button></div><div id="l-bar"><i id="l-p"></i></div><div id="l-n"><div><b id="l-d"></b><small>keçdin, km</small></div><div><b id="l-l"></b><small>qalıb, km</small></div><div><b id="l-t"></b><small>vaxt</small></div></div><p id="l-sim">Sınaq gedişi: GPS yoxdur, sürət 8 dəfə artırılıb</p></section>
 <script src="core.js"></script>
 <script src="live.js"></script>
+<script src="shapes.js"></script>
 <script src="app.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body></html>

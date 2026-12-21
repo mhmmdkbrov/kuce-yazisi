@@ -2,8 +2,11 @@
 
 Bakı və Sumqayıt küçələrində rəqəm və söz "yazan" qaçış, yeriyiş və velosiped marşrutları tapır. Server yoxdur, hər şey brauzerdə işləyir.
 
-- Mətni və məsafəni yaz, ərazini xəritədə seç və ya **Mənə yaxın** düyməsini bas.
-- Marşrutları oxşarlıq faizi ilə müqayisə et, GPX yüklə.
+- Mətn (iki sətirə qədər), hazır forma, öz rəsmin və ya sadə loqo seç.
+- Məsafəni yaz, ərazini xəritədə seç və ya **Mənə yaxın** düyməsini bas.
+- Marşrutları oxşarlıq faizi ilə müqayisə et, xətti dartıb əllə düzəlt.
+- **Dostuna göndər**: marşrut linkin içində gedir, qarşı tərəf telefonda hazır açır.
+- GPX, TCX və story şəkli yüklə.
 - **Qaçışa başla**: telefonda yerini göstərir, dönüşləri deyir, yoldan çıxanda xəbərdarlıq edir.
 
 **Sayt:** https://mhmmdkbrov.github.io/kuce-yazisi/
@@ -24,6 +27,7 @@ Sonra `http://localhost:8000` aç. Faylı birbaşa açmaq işləmir, çünki xə
 |---|---|
 | `core.js` | axtarış: yerləşdirmə, küçəyə oturtma, qadağalar, oxşarlıq |
 | `live.js` | canlı rejim: irəliləyiş, dönüş, yoldan çıxma |
+| `shapes.js` | hazır formalar, rəsm və şəkil konturu |
 | `app.js`, `index.html` | xəritə və interfeys |
 | `worker.js` | axtarışı ayrıca axında işlədir |
 | `regions.json` | şəhərlər və sərhədləri |

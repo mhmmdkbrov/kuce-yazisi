@@ -1,14 +1,16 @@
 // Checks every ready city: routes must be unbroken and must obey the rules of their travel mode.
 // Also replays live guidance along each route. Run: node scripts/check.js
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
-const { Core } = require('../core.js'), { Live } = require('../live.js');
+const { Core } = require('../core.js'), { Live } = require('../live.js'), { Shapes } = require('../shapes.js');
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 let routes = 0, bad = 0; const fail = m => { bad++; console.log('  FAIL', m); };
 for (const region of read('regions.json').filter(r => read('data/index.json').includes(r.id))) {
   Core.setRegion(region); const c = new Core.City(read(`data/${region.id}/nodes.json`), read(`data/${region.id}/edges.json`)); let found = 0;
-  for (const [text, mode, km, opt] of [['2027', 'walk', 5, { steps: false }], ['2027', 'run', 7, { noPrimary: true }], ['2027', 'bike', 14, { noService: true }], ['ŞƏN', 'run', 7, {}]]) {
-    const r = Core.search(c, { text, mode, km, radius: 3000, at: region.start, opt }), all = [...r.here, ...r.away]; found += all.length;
+  for (const [text, mode, km, opt, shape] of [['2027', 'walk', 5, { steps: false }], ['2027', 'run', 7, { noPrimary: true }], ['2027', 'bike', 14, { noService: true }], ['ŞƏN', 'run', 7, {}], ['BAKI 2027', 'run', 16, {}], ['urek', 'run', 5, {}, 1], ['buta', 'bike', 9, {}, 1], ['ulduz', 'walk', 6, {}, 1]]) {
+    const r = Core.search(c, { text, name: text, strokes: shape && Shapes.tidy(Shapes.SHAPES[text][1]), mode, km, radius: 3000, at: region.start, opt }), all = [...r.here, ...r.away]; found += all.length;
     console.log(region.id, text, mode, all.map(x => `${Math.round(x.sim * 100)}%/${x.km.toFixed(1)}km`).join(' ') || 'no routes');
+    // pull each first route sideways; the edited route must obey the same rules
+    if (all[0]) { const x = all[0], p = Core.toXY(...x.line[x.line.length >> 1]), g = new Live(x.line.map(q => Core.toXY(...q))), e = Core.edit(c, x, g.near(...p, 0, g.len).s, p[0] + 140, p[1] + 90); if (e) all.push(e); else console.log('  edit found no way'); }
     for (const x of all) {
       routes++; let prev = null;
       for (const s of x.edges) {

@@ -8,7 +8,7 @@
 Map data (c) OpenStreetMap contributors, ODbL 1.0.
 Coordinates are stored as degrees * 1e5 minus OFF, one record per line.
 """
-import collections, json, math, pathlib, sys
+import collections, json, math, pathlib, re, sys
 import osmium
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -68,7 +68,7 @@ class Reader(osmium.SimpleHandler):
         t = n.tags
         metro = t.get('station') == 'subway' or (t.get('railway') == 'station' and t.get('subway') == 'yes')
         name = t.get('name:az') or t.get('name')
-        if not name or not (metro or t.get('place') in ('suburb', 'quarter', 'neighbourhood')):
+        if not name or re.fullmatch(r'Y\d+', name) or not (metro or t.get('place') in ('suburb', 'quarter', 'neighbourhood')):
             return
         for k in self.hit([(n.location.lon, n.location.lat)]):
             self.out[k]['places'].append([name, round(n.location.lon, 6), round(n.location.lat, 6), 'm' if metro else 'p'])

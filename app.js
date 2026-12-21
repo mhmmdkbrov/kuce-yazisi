@@ -3,14 +3,15 @@ const $ = i => document.getElementById(i), cv = $('map'), ctx = cv.getContext('2
 const COL = ['--a', '--b', '--c', '--d', '--e', '--f', '--g'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
 const { toXY } = Core, m5 = (a, b) => toXY((a + 4976000) / 1e5, (b + 4029000) / 1e5);
 const KIND = [['Prospekt', '#ff7a3d', [1]], ['Küçə', '#f2cd4c', [2, 3]], ['Həyət və xidmət yolu', '#35c9b4', [4, 5]], ['Piyada yolu', '#7fc4ff', [6]], ['Pilləkən', '#ff8fb1', [7]]];
-let W = 0, H = 0, dpr = 1, view = { x: 7500, y: -10000, s: .06 }, drawn = null, layers = null, metro = [], routes = [], sel = 0, at = [49.86, 40.385], worker, job = 0, busy = false, me = null, live = null, region = null, regions = [], load = 0;
+let W = 0, H = 0, dpr = 1, view = { x: 7500, y: -10000, s: .06 }, drawn = null, layers = null, metro = [], routes = [], sel = 0, at = [49.86, 40.385], worker, job = 0, busy = false, me = null, live = null, region = null, regions = [], load = 0, drag = null, onmsg = null, pad = [], shared = null;
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), toast = t => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 3500); };
 
 /* ---------- map ---------- */
 const mode = () => document.querySelector('[name=m]:checked').value;
 const P = (x, y) => [(x - view.x) * view.s + W / 2, (-y - view.y) * view.s + H / 2];
 const rot = d => ['şərqə', 'şimal-şərqə', 'şimala', 'şimal-qərbə', 'qərbə', 'cənub-qərbə', 'cənuba', 'cənub-şərqə'][(Math.round(d / (Math.PI / 4)) + 8) % 8], dist = m => m < 950 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1) + ' km';
 const inv = (px, py) => [(px - W / 2) / view.s + view.x, -((py - H / 2) / view.s + view.y)];
-function pad() { const wide = innerWidth > 860; return wide ? { l: 400, r: 70, t: 60, b: $('info').hidden ? 30 : $('info').offsetHeight + 40 } : { l: 20, r: 64, t: 34, b: 20 }; }
+function room() { const wide = innerWidth > 860; return wide ? { l: 400, r: 70, t: 60, b: $('info').hidden ? 30 : $('info').offsetHeight + 40 } : { l: 20, r: 64, t: 34, b: 20 }; }
 function size() { const wide = innerWidth > 860, box = wide ? document.body : $('side'); if ($('info').parentNode !== box) box.insertBefore($('info'), wide ? null : $('list')); const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; for (const c of [cv, base]) { c.width = W * dpr; c.height = H * dpr; } drawn = null; paint(); }
 function drawBase() {
   bx.setTransform(1, 0, 0, 1, 0, 0); bx.fillStyle = '#0f1c1f'; bx.fillRect(0, 0, base.width, base.height); if (!layers) return;
@@ -58,22 +59,25 @@ function frame() {
     if (live) { ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = 3; if (live.trail.length > 1) trace(live.trail); }
     badge(P(...r.xy[r.xy.length - 1]), 'Son', '#eef5f3'); badge(P(...r.xy[0]), 'Start', '#eef5f3');
   }
+  if (drag) { const a = P(...drag.from), b = P(...drag.to); ctx.setLineDash([6, 6]); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(...b, 11, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); }
   if (me) { const q = P(...me.xy); ctx.beginPath(); ctx.arc(...q, Math.max(12, Math.min(200, (me.acc || 0) * view.s)), 0, 7); ctx.fillStyle = '#4da3ff33'; ctx.fill(); ctx.beginPath(); ctx.arc(...q, 8, 0, 7); ctx.fillStyle = '#4da3ff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); }
 }
 function badge(q, t, col) { ctx.font = '700 14px "Fira Sans Condensed","Arial Narrow",sans-serif'; const w = Math.max(24, ctx.measureText(t).width + 14); ctx.beginPath(); ctx.roundRect(q[0] - w / 2, q[1] - 12, w, 24, 12); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#0c1719'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#0c1719'; ctx.textAlign = 'center'; ctx.fillText(t, q[0], q[1] + 5); }
 function zoom(f, px = W / 2, py = H / 2) { const s = Math.max(.02, Math.min(1.6, view.s * f)), k = 1 / view.s - 1 / s; view.x += (px - W / 2) * k; view.y += (py - H / 2) * k; view.s = s; paint(); }
-function frameOn(xy) { const p = pad(); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of xy) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, -y); d = Math.max(d, -y); } const s = Math.min((W - p.l - p.r) / (c - a), (H - p.t - p.b) / (d - b), 1) * .92; view.s = s; view.x = (a + c) / 2 - ((p.l - p.r) / 2) / s; view.y = (b + d) / 2 - ((p.t - p.b) / 2) / s; paint(); }
+function frameOn(xy) { const p = room(); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of xy) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, -y); d = Math.max(d, -y); } const s = Math.min((W - p.l - p.r) / (c - a), (H - p.t - p.b) / (d - b), 1) * .92; view.s = s; view.x = (a + c) / 2 - ((p.l - p.r) / 2) / s; view.y = (b + d) / 2 - ((p.t - p.b) / 2) / s; paint(); }
 
 const ptr = new Map(); let moved = 0;
-cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch {} ptr.set(e.pointerId, [e.offsetX, e.offsetY]); if (ptr.size === 1) moved = 0; });
+function grab(px, py) { const r = routes[sel]; if (live || busy || !worker || !$('ed').checked || !r?.edges) return null; const [x, y] = inv(px, py), g = new Live(r.xy), n = g.near(x, y, 0, g.len); if (n.d * view.s > 24) return null; return { s: n.s, from: g.at(n.s), to: [x, y] }; }
+cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch {} ptr.set(e.pointerId, [e.offsetX, e.offsetY]); if (ptr.size === 1) { moved = 0; drag = grab(e.offsetX, e.offsetY); } else drag = null; });
 cv.addEventListener('pointermove', e => {
   const o = ptr.get(e.pointerId); if (!o) return; const n = [e.offsetX, e.offsetY];
+  if (drag) { moved += Math.hypot(n[0] - o[0], n[1] - o[1]); drag.to = inv(...n); ptr.set(e.pointerId, n); paint(); return; }
   if (ptr.size === 1) { moved += Math.hypot(n[0] - o[0], n[1] - o[1]); if (moved > 5) { if (live) live.follow = false; view.x -= (n[0] - o[0]) / view.s; view.y -= (n[1] - o[1]) / view.s; paint(); } }
   else { moved = 99; const q = [...ptr.entries()].find(([k]) => k !== e.pointerId)[1], d0 = Math.hypot(o[0] - q[0], o[1] - q[1]), d1 = Math.hypot(n[0] - q[0], n[1] - q[1]); view.x -= (n[0] - o[0]) / 2 / view.s; view.y -= (n[1] - o[1]) / 2 / view.s; if (d0 > 5) zoom(d1 / d0, (n[0] + q[0]) / 2, (n[1] + q[1]) / 2); }
   ptr.set(e.pointerId, n);
 });
-cv.addEventListener('pointerup', e => { const solo = ptr.size === 1; ptr.delete(e.pointerId); if (solo && moved <= 5) tap(e.offsetX, e.offsetY); });
-cv.addEventListener('pointercancel', e => ptr.delete(e.pointerId));
+cv.addEventListener('pointerup', e => { const solo = ptr.size === 1; ptr.delete(e.pointerId); if (drag) { const d = drag; drag = null; if (moved > 12) reroute(d); paint(); return; } if (solo && moved <= 5) tap(e.offsetX, e.offsetY); });
+cv.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); drag = null; paint(); });
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0016)), e.offsetX, e.offsetY); }, { passive: false });
 function tap(px, py) {
   if (live) return;
@@ -88,39 +92,62 @@ addEventListener('keydown', e => { if (/INPUT/.test(e.target.tagName) || live) r
 const time = m => m < 60 ? Math.round(m) + ' dəq' : Math.floor(m / 60) + ' s ' + String(Math.round(m % 60)).padStart(2, '0') + ' dəq';
 function where(c) { const [x, y] = toXY(...c); let b = null; for (const s of metro) { const d = Math.hypot(s[1] - x, s[2] - y); if (!b || d < b.d) b = { d, s }; } if (!b) return region.name; if (b.s[3] === 'p' && b.d > 2000) b = { s: [region.name + ' mərkəzi', ...toXY(...region.center), 'c'], d: 0 }, b.d = Math.hypot(b.s[1] - x, b.s[2] - y); const M = b.s[3] === 'c' ? ['', 'ndən'] : b.s[3] === 'p' ? ['', ''] : [' metrosu', ' metrosundan']; if (b.d < 650) return b.s[0] + M[0] + ' yanı'; const dir = ['şərq', 'şimal-şərq', 'şimal', 'şimal-qərb', 'qərb', 'cənub-qərb', 'cənub', 'cənub-şərq'][(Math.round(Math.atan2(y - b.s[2], x - b.s[1]) / (Math.PI / 4)) + 8) % 8]; return M[1] ? b.s[0] + M[1] + ' ' + (b.d / 1000).toFixed(1) + ' km ' + dir : b.s[0] + ', ' + (b.d / 1000).toFixed(1) + ' km ' + dir; }
 function thumb(r, col) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of r.xy) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, -y); d = Math.max(d, -y); } const s = Math.min(56 / (c - a), 36 / (d - b)); return `<svg viewBox="0 0 62 42" aria-hidden="true"><path fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" d="M${r.xy.map(p => (31 + (p[0] - (a + c) / 2) * s).toFixed(1) + ' ' + (21 + (-p[1] - (b + d) / 2) * s).toFixed(1)).join('L')}"/></svg>`; }
+const dress = (r, i) => ({ ...r, name: 'ABCDEFG'[i], xy: r.line.map(p => toXY(...p)), txy: (r.target || []).map(p => toXY(...p)), where: where(r.c) });
 const far = r => me ? '<br>starta ' + dist(Math.hypot(r.xy[0][0] - me.xy[0], r.xy[0][1] - me.xy[1])) : '';
 let last = null;
 function show(res, q, keep) {
   last = [res, q];
-  routes = [...res.here.map(r => ({ ...r, g: 0 })), ...res.away.map(r => ({ ...r, g: 1 }))].map((r, i) => ({ ...r, name: 'ABCDEFG'[i], xy: r.line.map(p => toXY(...p)), txy: r.target.map(p => toXY(...p)), where: where(r.c), mode: q.mode, text: res.text }));
+  $('ed').checked = false;
+  routes = [...res.here.map(r => ({ ...r, g: 0 })), ...res.away.map(r => ({ ...r, g: 1 }))].map((r, i) => dress({ ...r, mode: q.mode, text: res.text }, i));
   const row = (r, i) => `<button class="r" data-i="${i}" style="--k:${COL[i]}"><em>${r.name}</em>${thumb(r, COL[i])}<span><strong></strong><small>${r.km.toFixed(1)} km · ${time(r.min)}${far(r)}</small></span><b>${Math.round(r.sim * 100)}%</b></button>`;
   const sec = (t, g, none) => `<h2>${t}</h2>` + (routes.some(r => r.g === g) ? routes.map((r, i) => r.g === g ? row(r, i) : '').join('') : `<p class="none">${none}</p>`);
-  $('list').innerHTML = sec('Seçdiyin ərazidə', 0, 'Bu ərazidə uyğun yer tapılmadı. Məsafəni azalt və ya radiusu böyüt.') + sec('Digər ərazilərdə', 1, res.partial ? 'Axtarılır…' : 'Başqa uyğun yer tapılmadı.');
+  $('list').innerHTML = res.shared ? sec('Sənə göndərilən marşrut', 0, '') : sec('Seçdiyin ərazidə', 0, 'Bu ərazidə uyğun yer tapılmadı. Məsafəni azalt və ya radiusu böyüt.') + sec('Digər ərazilərdə', 1, res.partial ? 'Axtarılır…' : 'Başqa uyğun yer tapılmadı.');
   document.querySelectorAll('.r').forEach(b => { b.querySelector('strong').textContent = routes[b.dataset.i].where; b.onclick = () => pick(+b.dataset.i, true); });
   if (routes.length) pick(keep && sel < routes.length ? sel : 0, !keep); else { $('info').hidden = true; paint(); }
 }
 function pick(i, move) {
   sel = i; const r = routes[i]; document.querySelectorAll('.r').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i));
   $('info').hidden = false; $('i-s').textContent = Math.round(r.sim * 100) + '%'; $('i-k').textContent = r.km.toFixed(1) + ' km'; $('i-t').textContent = time(r.min); $('i-tl').textContent = Core.MODES[r.mode].kmh + ' km/saatla';
-  const parts = KIND.map(([n, c, k]) => [n, c, k.reduce((a, j) => a + r.kinds[j], 0) / r.km / 10]).filter(p => p[2] >= .5);
+  $('edl').hidden = !r.edges; $('undo').hidden = !r.old; $('mix').hidden = !r.kinds; $('tg').parentNode.hidden = !r.txy.length; $('run').textContent = { walk: 'Gəzintiyə başla', run: 'Qaçışa başla', bike: 'Sürməyə başla' }[r.mode];
+  const parts = !r.kinds ? [] : KIND.map(([n, c, k]) => [n, c, k.reduce((a, j) => a + r.kinds[j], 0) / r.km / 10]).filter(p => p[2] >= .5);
   $('mix').innerHTML = '<i>' + parts.map(p => `<u style="width:${p[2]}%;background:${p[1]}"></u>`).join('') + '</i>' + parts.map(p => `<span style="--q:${p[1]}">${p[0]} ${Math.round(p[2])}%</span>`).join(' ');
   if (move) frameOn(r.xy); paint();
 }
 $('tg').onchange = paint;
+$('ed').onchange = () => { if ($('ed').checked) toast('Seçilmiş xətti tutub istədiyin küçəyə dart'); };
+function swap(r) { routes[sel] = r; const b = document.querySelector(`.r[data-i="${sel}"]`); if (b) { b.querySelector('b').textContent = Math.round(r.sim * 100) + '%'; b.querySelector('small').innerHTML = `${r.km.toFixed(1)} km · ${time(r.min)}${far(r)}`; b.querySelector('svg').outerHTML = thumb(r, COL[sel]); } pick(sel, false); }
+function reroute(d) { const o = routes[sel], i = sel; busy = true; toast('Yol dəyişdirilir…'); onmsg = m => { busy = false; if (!m.edited || i !== sel) { toast('Bu küçədən keçmək olmur. Başqa yerə dart.'); return; } swap({ ...dress({ ...m.edited, mode: o.mode, text: o.text, g: o.g }, i), old: o }); toast('Marşrut dəyişdi: ' + m.edited.km.toFixed(1) + ' km'); }; const { edges, lay, T, p, q } = o; worker.postMessage({ id: ++job, edit: { r: { edges, lay, T, p, q }, s: d.s, x: d.to[0], y: d.to[1] } }); }
+$('undo').onclick = () => { const r = routes[sel]; if (r?.old) swap(r.old); };
 
 /* ---------- form ---------- */
 const RULES = { walk: 'Magistral və tunel çıxarılıb.', run: 'Magistral, tunel və pilləkən çıxarılıb.', bike: 'Magistral, tunel, pilləkən və piyada yolu çıxarılıb. Birtərəfli küçələrdə yalnız icazəli istiqamət.' };
-function sync() { $('kmo').textContent = $('km').value + ' km'; $('rado').textContent = String($('rad').value).replace('.', ',') + ' km'; $('rules').textContent = RULES[mode()]; $('stl').hidden = mode() !== 'walk'; }
+const kind = () => document.querySelector('[name=k]:checked').value;
+$('p-shape').innerHTML = Object.entries(Shapes.SHAPES).map(([id, [n, st]], i) => { const t = Shapes.tidy(st, 40), w = Math.max(...t.flat().map(p => p[0])), k = Math.min(36 / w, 32); return `<label><input type="radio" name="s" id="s-${id}" value="${id}"${i ? '' : ' checked'}><svg viewBox="0 0 40 36" aria-hidden="true">${t.map(l => `<path d="M${l.map(p => (20 + (p[0] - w / 2) * k).toFixed(1) + ' ' + (34 - p[1] * k).toFixed(1)).join('L')}"/>`).join('')}</svg>${n}</label>`; }).join('');
+const pc = $('pad'), px = pc.getContext('2d');
+function drawPad() { const r = pc.getBoundingClientRect(); if (!r.width) return; pc.width = r.width * dpr; pc.height = r.height * dpr; px.setTransform(dpr, 0, 0, dpr, 0, 0); px.lineCap = px.lineJoin = 'round'; px.lineWidth = 4; px.strokeStyle = COL[0]; for (const s of pad) { px.beginPath(); s.forEach((p, i) => i ? px.lineTo(p[0], r.height - p[1]) : px.moveTo(p[0], r.height - p[1])); px.stroke(); } }
+let pen = false; const at2 = e => [e.offsetX, pc.clientHeight - e.offsetY];
+pc.addEventListener('pointerdown', e => { try { pc.setPointerCapture(e.pointerId); } catch {} pen = true; pad.push([at2(e)]); });
+pc.addEventListener('pointermove', e => { if (!pen) return; const s = pad[pad.length - 1], p = at2(e), l = s[s.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 3) { s.push(p); drawPad(); } });
+for (const t of ['pointerup', 'pointercancel']) pc.addEventListener(t, () => { pen = false; pad = pad.filter(s => s.length > 1); stale(); });
+$('d-undo').onclick = () => { pad.pop(); drawPad(); }; $('d-clear').onclick = () => { pad = []; drawPad(); };
+$('d-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const b = await createImageBitmap(f), k = Math.min(1, 260 / Math.max(b.width, b.height)), w = Math.max(8, Math.round(b.width * k)), h = Math.max(8, Math.round(b.height * k)), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(b, 0, 0, w, h); const o = Shapes.outline(g.getImageData(0, 0, w, h).data, w, h); if (!o) throw 0; const t = Shapes.tidy([o])[0], W = Math.max(...t.map(p => p[0])), z = Math.min((pc.clientWidth - 24) / W, pc.clientHeight - 24); pad = [t.map(p => [(pc.clientWidth - W * z) / 2 + p[0] * z, 12 + p[1] * z])]; drawPad(); $('d-note').textContent = 'Şəklin konturu götürüldü. Bəyənmirsənsə, təmizlə və əllə çək.'; stale(); } catch { $('d-note').textContent = 'Kontur tapılmadı. Ağ fonda sadə, tünd fiqur yoxla.'; } };
+function sync() { const k = kind(); for (const n of ['text', 'shape', 'draw']) $('p-' + n).hidden = k !== n; if (k === 'draw') drawPad(); $('kmo').textContent = $('km').value + ' km'; $('rado').textContent = String($('rad').value).replace('.', ',') + ' km'; $('rules').textContent = RULES[mode()]; $('stl').hidden = mode() !== 'walk'; }
 function stale() { if (routes.length && !busy) $('msg').textContent = 'Parametrlər dəyişib. Yenidən axtar.'; }
-document.querySelectorAll('#side input').forEach(e => e.addEventListener('input', () => { sync(); stale(); paint(); }));
+$('side').addEventListener('input', e => { if (e.target.name === 'k' && e.target.value !== 'text' && +$('km').value < 9) $('km').value = 9; if (e.target.name === 'c' || e.target.closest('#info')) return; sync(); stale(); paint(); });
 $('text').addEventListener('keydown', e => { if (e.key === 'Enter') find(); });
-const query = () => ({ text: $('text').value, mode: mode(), km: +$('km').value, radius: $('rad').value * 1000, at, opt: { noPrimary: $('np').checked, noService: $('ns').checked, steps: mode() === 'walk' && !$('st').checked } });
+const query = () => { const q = { text: $('text').value, mode: mode(), km: +$('km').value, radius: $('rad').value * 1000, at, opt: { noPrimary: $('np').checked, noService: $('ns').checked, steps: mode() === 'walk' && !$('st').checked } }, k = kind(); if (k === 'shape') { const [n, st] = Shapes.SHAPES[document.querySelector('[name=s]:checked').value]; q.name = n; q.strokes = Shapes.tidy(st); } else if (k === 'draw') { q.name = 'Rəsm'; q.strokes = Shapes.tidy(pad); } return q; };
 function find() {
-  if (busy || !worker) return; const q = query(), up = Core.clean(q.text.trim()), bad = [...new Set([...up].filter(c => !/[A-Z0-9ƏÖÜĞŞÇİ ]/.test(c)))];
-  if (bad.length) { $('msg').textContent = 'Bu işarələr hələ yoxdur: ' + bad.join(' ') + '. Rəqəm və Azərbaycan hərfləri yaz.'; return; }
-  if (!up.replace(/ /g, '')) { $('msg').textContent = 'Əvvəl rəqəm və ya söz yaz.'; $('text').focus(); return; }
-  busy = true; let part = false; $('msg').textContent = ''; $('go').disabled = true; $('go').querySelector('span').textContent = 'Küçələr yoxlanılır… 0%'; worker.postMessage({ q, id: ++job });
-  worker.onmessage = ({ data: d }) => {
+  if (busy || !worker) return; const q = query(), say = t => { $('msg').textContent = t; };
+  if (kind() === 'text') {
+    const w = Core.clean(q.text).trim().split(/\s+/).filter(Boolean), bad = [...new Set(w.join('').replace(/[A-Z0-9ƏÖÜĞŞÇİ]/g, ''))];
+    if (bad.length) return say('Bu işarələr hələ yoxdur: ' + bad.join(' ') + '. Rəqəm və Azərbaycan hərfləri yaz.');
+    if (!w.length) { $('text').focus(); return say('Əvvəl rəqəm və ya söz yaz.'); }
+    if (w.length > 2) return say('Ən çox iki sətir olur.'); if (w.some(x => x.length > 6)) return say('Hər sətirdə ən çox 6 simvol olur.');
+    if (w.length === 2 && q.km < 10) say('İki sətir üçün 12 km və daha çox daha oxunaqlı alınır.'); else say('');
+  } else if (!q.strokes) return say('Əvvəl sahədə nəsə çək və ya şəkil yüklə.'); else say('');
+  shared = null;
+  busy = true; let part = false; $('go').disabled = true; $('go').querySelector('span').textContent = 'Küçələr yoxlanılır… 0%'; worker.postMessage({ q, id: ++job });
+  onmsg = d => {
     if (d.p != null) { $('go').querySelector('i').style.width = d.p * 100 + '%'; $('go').querySelector('span').textContent = 'Küçələr yoxlanılır… ' + Math.round(d.p * 100) + '%'; return; }
     if (d.part) { show(d.part, q); part = true; return; }
     busy = false; $('go').disabled = false; $('go').querySelector('i').style.width = 0; $('go').querySelector('span').textContent = 'Marşrut tap';
@@ -129,12 +156,47 @@ function find() {
 }
 $('go').onclick = find;
 
-/* ---------- GPX ---------- */
+/* ---------- files and sharing ---------- */
 let saver = null; self.claude?.use?.('downloads').then(d => saver = d, () => {});
-$('gpx').onclick = async () => {
-  const r = routes[sel], f = `${r.text}-baki-${r.name}-${r.km.toFixed(1)}km.gpx`, x = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Kuce yazisi" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright></metadata>\n<trk><name>${r.text} ${r.name}</name><trkseg>\n${r.line.map(p => `<trkpt lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}"/>`).join('\n')}\n</trkseg></trk>\n</gpx>`;
-  try { if (saver) await saver.save({ filename: f, data: x }); else if (self.claude) { $('msg').textContent = 'Yükləmə bu görünüşdə işləmir. Səhifəni öz hesabınla aç.'; $('msg').scrollIntoView({ block: 'nearest' }); } else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x], { type: 'application/gpx+xml' })); a.download = f; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } } catch (e) { $('msg').textContent = 'GPX saxlanmadı.'; }
+const fname = (r, ext) => `${r.text.replace(/\s+/g, '-')}-${region.id}-${r.km.toFixed(1)}km.${ext}`;
+async function save(name, data, type) {
+  try { if (saver) await saver.save({ filename: name, data }); else if (self.claude) toast('Yükləmə bu görünüşdə işləmir'); else { const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); toast(name + ' yükləndi'); } } catch { toast('Fayl saxlanmadı'); }
+}
+const OSM = 'OpenStreetMap contributors';
+$('gpx').onclick = () => { const r = routes[sel]; save(fname(r, 'gpx'), `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Kuce yazisi" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><copyright author="${OSM}"><license>https://www.openstreetmap.org/copyright</license></copyright></metadata>\n<trk><name>${esc(r.text)} ${r.km.toFixed(1)} km</name><trkseg>\n${r.line.map(p => `<trkpt lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}"/>`).join('\n')}\n</trkseg></trk>\n</gpx>`, 'application/gpx+xml'); };
+$('tcx').onclick = () => {
+  const r = routes[sel], g = new Live(r.xy), v = Core.MODES[r.mode].kmh / 3.6, T0 = Date.UTC(2027, 0, 1), pos = p => `<LatitudeDegrees>${p[1].toFixed(6)}</LatitudeDegrees><LongitudeDegrees>${p[0].toFixed(6)}</LongitudeDegrees>`, n = r.line.length - 1;
+  save(fname(r, 'tcx'), `<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Courses><Course><Name>${esc(r.text.slice(0, 15))}</Name><Lap><TotalTimeSeconds>${Math.round(g.len / v)}</TotalTimeSeconds><DistanceMeters>${g.len.toFixed(1)}</DistanceMeters><BeginPosition>${pos(r.line[0])}</BeginPosition><EndPosition>${pos(r.line[n])}</EndPosition><Intensity>Active</Intensity></Lap><Track>\n${r.line.map((p, i) => `<Trackpoint><Time>${new Date(T0 + g.d[i] / v * 1000).toISOString()}</Time><Position>${pos(p)}</Position><DistanceMeters>${g.d[i].toFixed(1)}</DistanceMeters></Trackpoint>`).join('\n')}\n</Track></Course></Courses></TrainingCenterDatabase>`, 'application/vnd.garmin.tcx+xml');
 };
+$('png').onclick = async () => {
+  const r = routes[sel], W = 1080, H = 1350, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H; x.fillStyle = '#14272a'; x.fillRect(0, 0, W, H);
+  let a = 1e9, b = 1e9, e = -1e9, f = -1e9; for (const [u, v] of r.xy) { a = Math.min(a, u); e = Math.max(e, u); b = Math.min(b, -v); f = Math.max(f, -v); } const s = Math.min(900 / (e - a), 760 / (f - b)), ox = W / 2 - (a + e) / 2 * s, oy = 690 - (b + f) / 2 * s;
+  x.setTransform(s, 0, 0, s, ox, oy); x.fillStyle = '#081113'; x.fill(layers.w); x.fillStyle = '#14272a'; x.fill(layers.l); x.fillStyle = '#17362f'; x.fill(layers.g); for (const [k, col, w] of [[5, '#223539', 1.5], [6, '#243b38', 1.5], [4, '#28403f', 2], [3, '#2e484c', 3], [2, '#37545a', 5], [1, '#44656a', 7], [0, '#5f5a48', 8]]) { x.strokeStyle = col; x.lineWidth = w / s; x.stroke(layers[k]); }
+  x.setTransform(1, 0, 0, 1, 0, 0); let g = x.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, '#0c1719'); g.addColorStop(1, '#0c171900'); x.fillStyle = g; x.fillRect(0, 0, W, 260); g = x.createLinearGradient(0, 1080, 0, H); g.addColorStop(0, '#0c171900'); g.addColorStop(.5, '#0c1719'); x.fillStyle = g; x.fillRect(0, 1080, W, 270);
+  x.lineJoin = x.lineCap = 'round'; for (const [col, w] of [['#0a1214', 26], [COL[0], 15]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); r.xy.forEach((p, i) => { const q = [p[0] * s + ox, -p[1] * s + oy]; i ? x.lineTo(...q) : x.moveTo(...q); }); x.stroke(); }
+  const F = '"Fira Sans Condensed","Arial Narrow",sans-serif'; x.fillStyle = '#eef5f3'; x.textAlign = 'left'; x.font = '700 96px ' + F; x.fillText(r.text, 70, 140); x.font = '700 72px ' + F; x.fillText(r.km.toFixed(1) + ' km', 70, 1250); x.fillStyle = '#9db4b3'; x.font = '500 34px ' + F; x.fillText(region.name + ' · ' + { walk: 'yeriyiş', run: 'qaçış', bike: 'velosiped' }[r.mode], 70, 1300); x.textAlign = 'right'; x.font = '400 26px ' + F; x.fillText('Küçə yazısı', W - 70, 1262); x.fillText('© OpenStreetMap', W - 70, 1300);
+  const blob = await new Promise(z => c.toBlob(z, 'image/png')), name = fname(r, 'png'), file = new File([blob], name, { type: 'image/png' });
+  if (!saver && matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (err) { if (err.name === 'AbortError') return; } } save(name, blob, 'image/png');
+};
+$('files').onclick = () => $('out').showModal(); $('o-x').onclick = () => $('out').close(); $('out').addEventListener('click', e => { if (e.target === $('out')) $('out').close(); });
+
+// The whole route travels inside the link, so nothing has to be stored on a server
+const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function pack(r) { const pts = Shapes.thin(r.xy, 2.5).map(p => Core.toLL(...p)); let o = '', a = 0, b = 0; const put = v => { v = v < 0 ? -v * 2 - 1 : v * 2; do { const c = v & 31; v >>= 5; o += AB[c | (v ? 32 : 0)]; } while (v); }; for (const p of pts) { const x = Math.round(p[0] * 1e5), y = Math.round(p[1] * 1e5); put(x - a); put(y - b); a = x; b = y; } return ['1', region.id, r.mode, Math.round(r.sim * 100), encodeURIComponent(r.text), o].join('~'); }
+function unpack(h) {
+  const [v, id, md, sim, txt, o] = h.split('~'); if (v !== '1' || !regions.some(r => r.id === id) || !Core.MODES[md] || !o || o.length > 20000) return null; const n = []; let c = 0, sh = 0; for (const ch of o) { const k = AB.indexOf(ch); if (k < 0) return null; c += (k & 31) * 2 ** sh; sh += 5; if (!(k & 32)) { n.push(c % 2 ? -(c + 1) / 2 : c / 2); c = sh = 0; } }
+  const line = []; let x = 0, y = 0; for (let i = 0; i + 1 < n.length; i += 2) { x += n[i]; y += n[i + 1]; line.push([x / 1e5, y / 1e5]); } const b = regions.find(r => r.id === id).box; if (line.length < 2 || line.some(p => !(p[0] > b[0] - .01 && p[0] < b[2] + .01 && p[1] > b[1] - .01 && p[1] < b[3] + .01))) return null;
+  let text = 'Marşrut'; try { text = decodeURIComponent(txt).slice(0, 20) || text; } catch {} return { id, mode: md, sim: Math.min(1, Math.max(0, sim / 100 || 0)), text, line };
+}
+$('send').onclick = async () => {
+  if (self.claude) return toast('Link yalnız saytın özündə işləyir'); const r = routes[sel], url = location.origin + location.pathname + '#r=' + pack(r), text = `${r.text}: ${r.km.toFixed(1)} km. Linki telefonda aç, marşrut hazırdır.`;
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: 'Küçə yazısı', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('Link kopyalandı. WhatsApp-da dostuna göndər.'); } catch { prompt('Linki kopyala:', url); }
+};
+function openShared(s) { Core.setRegion(region); const xy = s.line.map(p => toXY(...p)); let m = 0; for (let i = 1; i < xy.length; i++) m += Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]); const xs = xy.map(p => p[0]), ys = xy.map(p => p[1]), mid = Core.toLL((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2); $('m-' + s.mode).checked = true; sync(); show({ text: s.text, shared: true, here: [{ line: s.line, sim: s.sim, km: m / 1000, min: m / 1000 / Core.MODES[s.mode].kmh * 60, c: mid }], away: [] }, { mode: s.mode }); if (innerWidth <= 860) $('info').scrollIntoView({ block: 'start' }); }
+const fromLink = () => { const m = /^#r=(.+)$/.exec(location.hash); return m ? unpack(m[1]) : null; };
+addEventListener('hashchange', () => { const s = fromLink(); if (s && regions.length) { shared = s; setCity(s.id); open(s.id); } });
+const setCity = id => { const e = document.querySelector(`#city [value="${id}"]`); if (e) e.checked = true; };
 
 /* ---------- position ---------- */
 const GEO = { 1: 'Yer icazəsi verilməyib. Brauzerdə bu sayt üçün yerə icazə ver.', 2: 'GPS siqnalı tapılmadı. Açıq yerdə yenidən yoxla.', 3: 'GPS cavab vermədi. Yenidən yoxla.' };
@@ -194,18 +256,18 @@ async function open(id) {
     const [b, mt, start] = await Promise.all([get(dir + 'base.json'), get(dir + 'metro.json'), get(dir + 'start.json').catch(() => null)]); if (n !== load) return;
     const g = { w: new Path2D, l: new Path2D, g: new Path2D, land: new Path2D }; g.land.rect(-9000, -30000, 42000, 40000);
     for (const r of b) { const p = g[r[0]]; for (let i = 1; i < r.length; i += 2) { const [x, y] = m5(r[i], r[i + 1]); i > 1 ? p.lineTo(x, -y) : p.moveTo(x, -y); } p.closePath(); }
-    for (let i = 0; i < 8; i++) g[i] = new Path2D; layers = g; metro = mt.map(s => [s[0].replace(/\s*\d+-c[iıuü]\s+çıxış$/, ''), ...toXY(s[1], s[2]), s[3] || 'm']);
-    if (start) show(start[0].r, start[0].q); drawn = null; paint();
+    for (let i = 0; i < 8; i++) g[i] = new Path2D; layers = g; metro = mt.filter(s => !/^Y\d+$/.test(s[0])).map(s => [s[0].replace(/\s*\d+-c[iıuü]\s+çıxış$/, ''), ...toXY(s[1], s[2]), s[3] || 'm']);
+    if (shared) openShared(shared); else if (start) show(start[0].r, start[0].q); drawn = null; paint();
     const [nodes, edges] = await Promise.all([get(dir + 'nodes.json'), get(dir + 'edges.json')]); if (n !== load) return;
     for (const e of edges) { const p = g[e[0]], a = m5(...nodes[e[2]]), z = m5(...nodes[e[3]]); p.moveTo(a[0], -a[1]); for (let i = 4; i < e.length; i += 2) { const q = m5(e[i], e[i + 1]); p.lineTo(q[0], -q[1]); } p.lineTo(z[0], -z[1]); }
-    drawn = null; paint(); worker = new Worker('worker.js'); worker.postMessage({ nodes, edges, region }); button('Marşrut tap', false); if (!start) find();
+    drawn = null; paint(); worker = new Worker('worker.js'); worker.onmessage = e => e.data.id === job && onmsg?.(e.data); onmsg = null; worker.postMessage({ nodes, edges, region }); button('Marşrut tap', false); if (!start && !shared) find();
   } catch (e) { if (n !== load) return; console.error(e); $('msg').textContent = 'Küçə məlumatı yüklənmədi. Səhifəni yenilə.'; button('Yüklənmədi', true); }
 }
 (async () => {
   try {
     const [all, ready] = await Promise.all([get('regions.json'), get('data/index.json')]); regions = all.filter(r => ready.includes(r.id));
-    if (regions.length > 1) { $('city').hidden = false; $('city').style.gridTemplateColumns = `repeat(${regions.length},1fr)`; $('city').innerHTML = regions.map((r, i) => `<label><input type="radio" name="c" value="${r.id}"${i ? '' : ' checked'}>${r.name}</label>`).join(''); $('city').onchange = e => open(e.target.value); }
-    open(regions[0].id);
+    if (regions.length > 1) { $('city').hidden = false; $('city').style.gridTemplateColumns = `repeat(${regions.length},1fr)`; $('city').innerHTML = regions.map((r, i) => `<label><input type="radio" name="c" value="${r.id}"${i ? '' : ' checked'}>${r.name}</label>`).join(''); $('city').onchange = e => { shared = null; open(e.target.value); }; }
+    shared = fromLink(); if (shared) setCity(shared.id); else if (location.hash.startsWith('#r=')) toast('Link natamamdır. Dostundan yenidən istə.'); open(shared ? shared.id : regions[0].id);
   } catch (e) { console.error(e); $('msg').textContent = 'Səhifə yüklənmədi. Yenilə.'; }
 })();
 }
