@@ -15,27 +15,6 @@ Bakı və Sumqayıt küçələrində rəqəm və söz "yazan" qaçış, yeriyiş
 
 `main` branch-ə hər push saytı yeniləyir. Xəritə hər ay avtomatik yenilənir, istəsən **Actions → Site → Run workflow** ilə özün yenilə.
 
-## Kompüterdə açmaq
-
-```
-python -m http.server 8000
-```
-
-Sonra `http://localhost:8000` aç. Faylı birbaşa açmaq işləmir, çünki xəritə məlumatı ayrıca yüklənir.
-
-## Fayllar
-
-| Fayl | İşi |
-|---|---|
-| `core.js` | axtarış: yerləşdirmə, küçəyə oturtma, qadağalar, oxşarlıq |
-| `live.js` | canlı rejim: irəliləyiş, dönüş, yoldan çıxma |
-| `shapes.js` | hazır formalar, rəsm və şəkil konturu |
-| `app.js`, `index.html` | xəritə və interfeys |
-| `worker.js` | axtarışı ayrıca axında işlədir |
-| `regions.json` | şəhərlər və sərhədləri |
-| `scripts/build_data.py` | OpenStreetMap-dən `data/` hazırlayır |
-| `scripts/check.js` | marşrutları və canlı rejimi yoxlayır |
-
 ## Məhdudiyyətlər
 
 - Xəritədə səhv və ya bağlı yol ola bilər. Çıxmazdan əvvəl marşruta bax və yol hərəkəti qaydalarına əməl et.
