@@ -6,13 +6,9 @@ Bakı və Sumqayıt küçələrində rəqəm və söz "yazan" qaçış, yeriyiş
 - Marşrutları oxşarlıq faizi ilə müqayisə et, GPX yüklə.
 - **Qaçışa başla**: telefonda yerini göstərir, dönüşləri deyir, yoldan çıxanda xəbərdarlıq edir.
 
-## GitHub Pages-də açmaq
+**Sayt:** https://mhmmdkbrov.github.io/kuce-yazisi/
 
-1. Repo-nu `main` branch-ə push et.
-2. **Settings → Pages → Source: GitHub Actions** seç.
-3. **Actions → Site → Run workflow** bas (`refresh` işarəli qalsın). Bu, təzə xəritəni və Sumqayıtı yükləyib saytı açır.
-
-Xəritə hər ay avtomatik yenilənir.
+`main` branch-ə hər push saytı yeniləyir. Xəritə hər ay avtomatik yenilənir, istəsən **Actions → Site → Run workflow** ilə özün yenilə.
 
 ## Kompüterdə açmaq
 
