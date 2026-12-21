@@ -34,7 +34,7 @@ jobs:
           python-version: "3.12"
 
       - name: Refresh map data
-        if: github.event_name == 'schedule' || inputs.refresh
+        if: github.event_name == 'schedule' || inputs.refresh || hashFiles('data/sumqayit/nodes.json') == ''
         run: |
           pip install osmium
           curl -fL --retry 3 -o "$RUNNER_TEMP/az.osm.pbf" https://download.geofabrik.de/asia/azerbaijan-latest.osm.pbf
