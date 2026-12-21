@@ -1,6 +1,6 @@
 {
 const $ = i => document.getElementById(i), cv = $('map'), ctx = cv.getContext('2d'), base = document.createElement('canvas'), bx = base.getContext('2d');
-const COL = ['--a', '--b', '--c', '--d', '--e', '--f', '--g'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const COL = ['--a', '--b', '--c', '--d', '--e', '--f', '--g', '--h'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
 const { toXY } = Core, m5 = (a, b) => toXY((a + 4976000) / 1e5, (b + 4029000) / 1e5);
 const KIND = [['Prospekt', '#ff7a3d', [1]], ['Küçə', '#f2cd4c', [2, 3]], ['Həyət və xidmət yolu', '#35c9b4', [4, 5]], ['Piyada yolu', '#7fc4ff', [6]], ['Pilləkən', '#ff8fb1', [7]]];
 let W = 0, H = 0, dpr = 1, view = { x: 7500, y: -10000, s: .06 }, drawn = null, layers = null, metro = [], routes = [], sel = 0, at = [49.86, 40.385], worker, job = 0, busy = false, me = null, live = null, region = null, regions = [], load = 0, drag = null, onmsg = null, pad = [], shared = null;
@@ -12,7 +12,7 @@ const P = (x, y) => [(x - view.x) * view.s + W / 2, (-y - view.y) * view.s + H /
 const rot = d => ['şərqə', 'şimal-şərqə', 'şimala', 'şimal-qərbə', 'qərbə', 'cənub-qərbə', 'cənuba', 'cənub-şərqə'][(Math.round(d / (Math.PI / 4)) + 8) % 8], dist = m => m < 950 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1) + ' km';
 const inv = (px, py) => [(px - W / 2) / view.s + view.x, -((py - H / 2) / view.s + view.y)];
 function room() { const wide = innerWidth > 860; return wide ? { l: 400, r: 70, t: 60, b: $('info').hidden ? 30 : $('info').offsetHeight + 40 } : { l: 20, r: 64, t: 34, b: 20 }; }
-function size() { const wide = innerWidth > 860, box = wide ? document.body : $('side'); if ($('info').parentNode !== box) box.insertBefore($('info'), wide ? null : $('list')); const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; for (const c of [cv, base]) { c.width = W * dpr; c.height = H * dpr; } drawn = null; paint(); }
+function size() { const wide = innerWidth > 860, box = wide ? document.body : $('side'); if ($('info').parentNode !== box) box.insertBefore($('info'), wide ? null : $('adv')); const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; for (const c of [cv, base]) { c.width = W * dpr; c.height = H * dpr; } drawn = null; paint(); }
 function drawBase() {
   bx.setTransform(1, 0, 0, 1, 0, 0); bx.fillStyle = '#0f1c1f'; bx.fillRect(0, 0, base.width, base.height); if (!layers) return;
   const k = view.s * dpr; bx.setTransform(k, 0, 0, k, (W / 2 - view.x * view.s) * dpr, (H / 2 - view.y * view.s) * dpr);
@@ -92,17 +92,18 @@ addEventListener('keydown', e => { if (/INPUT/.test(e.target.tagName) || live) r
 const time = m => m < 60 ? Math.round(m) + ' dəq' : Math.floor(m / 60) + ' s ' + String(Math.round(m % 60)).padStart(2, '0') + ' dəq';
 function where(c) { const [x, y] = toXY(...c); let b = null; for (const s of metro) { const d = Math.hypot(s[1] - x, s[2] - y); if (!b || d < b.d) b = { d, s }; } if (!b) return region.name; if (b.s[3] === 'p' && b.d > 2000) b = { s: [region.name + ' mərkəzi', ...toXY(...region.center), 'c'], d: 0 }, b.d = Math.hypot(b.s[1] - x, b.s[2] - y); const M = b.s[3] === 'c' ? ['', 'ndən'] : b.s[3] === 'p' ? ['', ''] : [' metrosu', ' metrosundan']; if (b.d < 650) return b.s[0] + M[0] + ' yanı'; const dir = ['şərq', 'şimal-şərq', 'şimal', 'şimal-qərb', 'qərb', 'cənub-qərb', 'cənub', 'cənub-şərq'][(Math.round(Math.atan2(y - b.s[2], x - b.s[1]) / (Math.PI / 4)) + 8) % 8]; return M[1] ? b.s[0] + M[1] + ' ' + (b.d / 1000).toFixed(1) + ' km ' + dir : b.s[0] + ', ' + (b.d / 1000).toFixed(1) + ' km ' + dir; }
 function thumb(r, col) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of r.xy) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, -y); d = Math.max(d, -y); } const s = Math.min(56 / (c - a), 36 / (d - b)); return `<svg viewBox="0 0 62 42" aria-hidden="true"><path fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" d="M${r.xy.map(p => (31 + (p[0] - (a + c) / 2) * s).toFixed(1) + ' ' + (21 + (-p[1] - (b + d) / 2) * s).toFixed(1)).join('L')}"/></svg>`; }
-const dress = (r, i) => ({ ...r, name: 'ABCDEFG'[i], xy: r.line.map(p => toXY(...p)), txy: (r.target || []).map(p => toXY(...p)), where: where(r.c) });
+const dress = (r, i) => ({ ...r, name: 'ABCDEFGH'[i], xy: r.line.map(p => toXY(...p)), txy: (r.target || []).map(p => toXY(...p)), where: where(r.c) });
 const far = r => me ? '<br>starta ' + dist(Math.hypot(r.xy[0][0] - me.xy[0], r.xy[0][1] - me.xy[1])) : '';
 let last = null;
 function show(res, q, keep) {
   last = [res, q];
   $('ed').checked = false;
-  routes = [...res.here.map(r => ({ ...r, g: 0 })), ...res.away.map(r => ({ ...r, g: 1 }))].map((r, i) => dress({ ...r, mode: q.mode, text: res.text }, i));
+  routes = [...res.here.map(r => ({ ...r, g: 0 })), ...res.away.map(r => ({ ...r, g: 1 })), ...(res.extra || []).map(r => ({ ...r, g: 2 }))].map((r, i) => dress({ ...r, mode: q.mode, text: res.text }, i));
   const row = (r, i) => `<button class="r" data-i="${i}" style="--k:${COL[i]}"><em>${r.name}</em>${thumb(r, COL[i])}<span><strong></strong><small>${r.km.toFixed(1)} km · ${time(r.min)}${far(r)}</small></span><b>${Math.round(r.sim * 100)}%</b></button>`;
   const sec = (t, g, none) => `<h2>${t}</h2>` + (routes.some(r => r.g === g) ? routes.map((r, i) => r.g === g ? row(r, i) : '').join('') : `<p class="none">${none}</p>`);
-  $('list').innerHTML = res.shared ? sec('Sənə göndərilən marşrut', 0, '') : sec('Seçdiyin ərazidə', 0, 'Bu ərazidə uyğun yer tapılmadı. Məsafəni azalt və ya radiusu böyüt.') + sec('Digər ərazilərdə', 1, res.partial ? 'Axtarılır…' : 'Başqa uyğun yer tapılmadı.');
+  $('list').innerHTML = res.shared ? sec('Sənə göndərilən marşrut', 0, '') : (res.extra ? sec('Tövsiyə olunan məsafə', 2, '') : '') + sec('Seçdiyin ərazidə', 0, 'Bu ərazidə uyğun yer tapılmadı. Məsafəni azalt və ya radiusu böyüt.') + sec('Digər ərazilərdə', 1, res.partial ? 'Axtarılır…' : 'Başqa uyğun yer tapılmadı.');
   document.querySelectorAll('.r').forEach(b => { b.querySelector('strong').textContent = routes[b.dataset.i].where; b.onclick = () => pick(+b.dataset.i, true); });
+  if (!res.extra) hush();
   if (routes.length) pick(keep && sel < routes.length ? sel : 0, !keep); else { $('info').hidden = true; paint(); }
 }
 function pick(i, move) {
@@ -145,16 +146,43 @@ function find() {
     if (w.length > 2) return say('Ən çox iki sətir olur.'); if (w.some(x => x.length > 6)) return say('Hər sətirdə ən çox 6 simvol olur.');
     if (w.length === 2 && q.km < 10) say('İki sətir üçün 12 km və daha çox daha oxunaqlı alınır.'); else say('');
   } else if (!q.strokes) return say('Əvvəl sahədə nəsə çək və ya şəkil yüklə.'); else say('');
-  shared = null;
+  hush(); shared = null;
   busy = true; let part = false; $('go').disabled = true; $('go').querySelector('span').textContent = 'Küçələr yoxlanılır… 0%'; worker.postMessage({ q, id: ++job });
   onmsg = d => {
     if (d.p != null) { $('go').querySelector('i').style.width = d.p * 100 + '%'; $('go').querySelector('span').textContent = 'Küçələr yoxlanılır… ' + Math.round(d.p * 100) + '%'; return; }
     if (d.part) { show(d.part, q); part = true; return; }
     busy = false; $('go').disabled = false; $('go').querySelector('i').style.width = 0; $('go').querySelector('span').textContent = 'Marşrut tap';
-    if (d.err || !d.r || d.r.error) { $('msg').textContent = 'Axtarış alınmadı. Yenidən yoxla.'; console.error(d.err); return; } show(d.r, q, part); if (!part && innerWidth <= 860 && routes.length) $('info').scrollIntoView({ block: 'start' });
+    if (d.err || !d.r || d.r.error) { $('msg').textContent = 'Axtarış alınmadı. Yenidən yoxla.'; console.error(d.err); return; } show(d.r, q, part); advise(q, d.r.here[0]); if (!part && innerWidth <= 860 && routes.length) $('info').scrollIntoView({ block: 'start' });
   };
 }
 $('go').onclick = find;
+
+/* ---------- distance advice ---------- */
+// The same text is really routed at a few other distances in the chosen area, one at a time in the background
+let adv = null, advId = 0;
+function hush() { adv = null; $('adv').hidden = true; }
+function advise(q, mine) {
+  const todo = Core.distances(q); if (!todo.length) return; adv = { id: ++advId, q, todo, mine, got: mine ? [{ ...mine, me: true }] : [], all: todo.length, on: null };
+  $('adv').querySelector('h2').textContent = { walk: 'Neçə km gəzsən daha yaxşı alınar?', run: 'Neçə km qaçsan daha yaxşı alınar?', bike: 'Neçə km sürsən daha yaxşı alınar?' }[q.mode]; $('adv').hidden = false; drawAdvice(); nextAdvice();
+}
+function nextAdvice() { if (adv?.todo.length && !live) worker.postMessage({ adv: adv.id, q: { ...adv.q, km: adv.todo.shift() } }); }
+function advised(d) {
+  if (!adv || d.adv !== adv.id) return; adv.left = adv.todo.length; const b = d.best;
+  // keep one bar per real distance, the better one
+  if (b) { const same = adv.got.findIndex(g => !g.me && Math.abs(g.km - b.km) < .5); if (same < 0) adv.got.push(b); else if (b.sim > adv.got[same].sim) adv.got[same] = b; }
+  adv.done = !adv.todo.length; drawAdvice(); nextAdvice();
+}
+function drawAdvice() {
+  const g = adv.got.slice().sort((a, b) => a.km - b.km), pc = r => Math.round(r.sim * 100), mine = adv.mine, worth = r => r.sim - (mine ? .06 * Math.max(0, r.km / mine.km - 1) : 0), high = Math.max(...g.map(worth)), top = g.find(r => worth(r) >= high - .02), peak = g.reduce((a, b) => !a || b.sim > a.sim ? b : a, null), k = r => r.km.toFixed(1) + ' km', t = $('a-t');
+  t.textContent = ''; const add = (x, b) => { const e = b ? document.createElement('b') : document.createTextNode(''); e.textContent = x; t.append(e); };
+  if (!adv.done) add('Başqa məsafələr sınanır… ' + (adv.all - adv.todo.length - 1) + '/' + adv.all);
+  else if (!top) add('Bu ərazidə başqa məsafə də alınmadı. Başqa ərazi seç.');
+  else if (top.me || (mine && top.sim - mine.sim < .03)) { add(k(mine), true); add(' bu ərazi üçün yaxşı seçimdir.'); if (peak.sim - mine.sim >= .02) add(` ${k(peak)} cəmi ${pc(peak) - pc(mine)}% artıq verir.`); }
+  else { add(k(top), true); add(' daha oxunaqlı alınır: '); add(pc(top) + '%', true); add(mine ? `, ${k(mine)}-də isə ${pc(mine)}%.` : '. Seçdiyin məsafədə yer tapılmadı.'); }
+  const best = adv.done && top && !(mine && top.sim - mine.sim < .03) ? top : adv.done ? g.find(r => r.me) : null;
+  $('a-l').innerHTML = g.map((r, i) => `<button class="a${r.me ? ' me' : ''}${r === best ? ' top' : ''}" data-i="${i}" aria-pressed="${r === adv.on}"><span>${k(r)}${r.me ? '<em>seçdiyin</em>' : ''}</span><i style="width:${pc(r)}%"></i><b>${pc(r)}%</b></button>`).join('');
+  $('a-l').querySelectorAll('.a').forEach(b => b.onclick = () => { const r = g[b.dataset.i], [res, q] = last; if (busy) return; adv.on = r; if (r.me) pick(0, true); else { const base = { ...res, extra: [r] }; show(base, q); last = [res, q]; pick(routes.length - 1, true); } drawAdvice(); if (innerWidth <= 860) $('info').scrollIntoView({ block: 'start' }); });
+}
 
 /* ---------- files and sharing ---------- */
 let saver = null; self.claude?.use?.('downloads').then(d => saver = d, () => {});
@@ -242,14 +270,14 @@ function feed(x, y, acc) {
   }
   follow(); paint();
 }
-function stopRun() { if (!live) return; clearInterval(live.sim); if (live.watch != null) navigator.geolocation.clearWatch(live.watch); live.lock?.release?.().catch(() => {}); const sim = live.sim; live = null; if (sim) me = null; document.body.classList.remove('run'); $('live').hidden = true; size(); if (routes[sel]) frameOn(routes[sel].xy); }
+function stopRun() { if (!live) return; clearInterval(live.sim); if (live.watch != null) navigator.geolocation.clearWatch(live.watch); live.lock?.release?.().catch(() => {}); const sim = live.sim; live = null; if (sim) me = null; document.body.classList.remove('run'); $('live').hidden = true; nextAdvice(); size(); if (routes[sel]) frameOn(routes[sel].xy); }
 $('run').onclick = () => startRun(false); $('try').onclick = () => startRun(true); $('l-x').onclick = stopRun;
 
 /* ---------- start ---------- */
 addEventListener('resize', () => { size(); follow(); }); sync(); size();
 const get = f => fetch(f).then(r => { if (!r.ok) throw Error(f); return r.json(); }), button = (t, off) => { $('go').disabled = off; $('go').querySelector('span').textContent = t; };
 async function open(id) {
-  const n = ++load, dir = 'data/' + id + '/'; if (worker) { worker.terminate(); worker = null; } busy = false; $('go').querySelector('i').style.width = 0;
+  hush(); const n = ++load, dir = 'data/' + id + '/'; if (worker) { worker.terminate(); worker = null; } busy = false; $('go').querySelector('i').style.width = 0;
   region = regions.find(r => r.id === id); Core.setRegion(region); at = region.start; me = null; last = null; routes = []; sel = 0; layers = null; metro = []; $('list').innerHTML = ''; $('info').hidden = true; $('msg').textContent = ''; button('Küçələr yüklənir…', true);
   $('sub').textContent = region.name + ' küçələrində rəqəm və söz yaz'; const c = toXY(...region.center); view = { x: c[0] - (innerWidth > 860 ? 2200 : 0), y: -c[1], s: innerWidth > 860 ? .085 : .05 }; drawn = null; paint();
   try {
@@ -260,7 +288,7 @@ async function open(id) {
     if (shared) openShared(shared); else if (start) show(start[0].r, start[0].q); drawn = null; paint();
     const [nodes, edges] = await Promise.all([get(dir + 'nodes.json'), get(dir + 'edges.json')]); if (n !== load) return;
     for (const e of edges) { const p = g[e[0]], a = m5(...nodes[e[2]]), z = m5(...nodes[e[3]]); p.moveTo(a[0], -a[1]); for (let i = 4; i < e.length; i += 2) { const q = m5(e[i], e[i + 1]); p.lineTo(q[0], -q[1]); } p.lineTo(z[0], -z[1]); }
-    drawn = null; paint(); worker = new Worker('worker.js'); worker.onmessage = e => e.data.id === job && onmsg?.(e.data); onmsg = null; worker.postMessage({ nodes, edges, region }); button('Marşrut tap', false); if (!start && !shared) find();
+    drawn = null; paint(); worker = new Worker('worker.js'); worker.onmessage = e => e.data.adv ? advised(e.data) : e.data.id === job && onmsg?.(e.data); onmsg = null; worker.postMessage({ nodes, edges, region }); button('Marşrut tap', false); if (!start && !shared) find();
   } catch (e) { if (n !== load) return; console.error(e); $('msg').textContent = 'Küçə məlumatı yüklənmədi. Səhifəni yenilə.'; button('Yüklənmədi', true); }
 }
 (async () => {

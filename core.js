@@ -219,7 +219,7 @@ function chamfer(city, lay, p) {
   return t / W * CELL / 3 / p.h; // mean miss as a share of letter height
 }
 
-function coarse(city, lays, h0, say) {
+function coarse(city, lays, h0, say, box) {
   const { w, h, D } = city, T = 32, tw = Math.ceil(w / T), th = Math.ceil(h / T), tiles = Array.from({ length: tw * th }, () => null);
   const step = 3, rots = []; for (let r = -30; r <= 30; r += 5) rots.push(r * Math.PI / 180);
   const jobs = []; lays.forEach((lay, li) => { for (const sc of [.85, 1, 1.15]) for (const r of rots) jobs.push([lay, li, sc, r]); });
@@ -231,7 +231,8 @@ function coarse(city, lays, h0, say) {
     let mx = 0, my = 0;
     o.forEach((k, i) => { const dx = Math.round(S[k][0] / CELL), dy = Math.round(S[k][1] / CELL); off[i] = dy * w + dx; bn[i] = S[k][2]; mx = Math.max(mx, Math.abs(dx)); my = Math.max(my, Math.abs(dy)); });
     const pen = 1 + .25 * Math.abs(r) / .52, norm = pen / n * CELL / 3 / p.h;
-    for (let y = my + 1; y < h - my - 1; y += step) for (let x = mx + 1; x < w - mx - 1; x += step) {
+    const [bx0, by0, bx1, by1] = box || [0, 0, w, h];
+    for (let y = Math.max(my + 1, by0); y < Math.min(h - my - 1, by1); y += step) for (let x = Math.max(mx + 1, bx0); x < Math.min(w - mx - 1, bx1); x += step) {
       const ti = (y / T | 0) * tw + (x / T | 0), best = tiles[ti], lim = (best ? best.s : .2) / norm, k = y * w + x; let t = 0, i = 0;
       for (; i < n; i++) { const v = D[bn[i]][k + off[i]]; t += v < cap ? v : cap; if (t > lim) break; }
       if (i === n) tiles[ti] = { s: t * norm, li, p: { ...p, x: x * CELL, y: y * CELL } };
@@ -353,27 +354,34 @@ function search(city, q, say, early) {
   city.prepare(q.mode, q.opt || {}); say && say(.05);
   const lays = q.strokes ? [strokes(q.strokes)] : [0, 1].map(s => rows(words, s)); if (lays[1] && JSON.stringify(lays[0].edges) === JSON.stringify(lays[1].edges) && JSON.stringify(lays[0].nodes) === JSON.stringify(lays[1].nodes)) lays.pop();
   const L = Math.min(...lays.map(l => l.L)), h0 = q.km * 1000 / (L * (q.mode === 'bike' ? 1.4 : 1.17));
-  const all = coarse(city, lays, h0, say), W = lays[0].width * h0;
-  const [cx, cy] = toXY(q.at[0], q.at[1]), inside = c => Math.hypot(c.p.x - cx, c.p.y - cy) <= q.radius;
+  const [cx, cy] = toXY(q.at[0], q.at[1]), box = q.only && [cx - q.radius, cy - q.radius, cx + q.radius, cy + q.radius].map(v => v / CELL | 0);
+  const all = coarse(city, lays, h0, say, box), W = lays[0].width * h0, inside = c => Math.hypot(c.p.x - cx, c.p.y - cy) <= q.radius;
   const router = new Router(city), pick = (list, n, want, from, to) => {
     const tried = [], res = [];
     for (const c of list) { if (tried.length >= n) break; if (tried.some(t => Math.hypot(t.p.x - c.p.x, t.p.y - c.p.y) < Math.min(500, W * .2))) continue; tried.push(c); }
     tried.forEach((c, i) => { const k = climb(city, lays[c.li], c.p), r = fit(city, router, lays[c.li], k.p, q.km); if (r) res.push({ ...r, li: c.li, lay: lays[c.li] }); say && say(from + (to - from) * .5 * (i + 1) / tried.length); });
     // polish: nudge the leaders and keep every change that reads better
     res.sort((a, b) => b.score - a.score); const lead = [];
-    for (const r of res) { if (lead.length >= want + 4) break; if (lead.every(o => Math.hypot(o.p.x - r.p.x, o.p.y - r.p.y) > W * .2)) lead.push(r); }
+    for (const r of res) { if (lead.length >= (q.only ? 3 : want + 4)) break; if (lead.every(o => Math.hypot(o.p.x - r.p.x, o.p.y - r.p.y) > W * .2)) lead.push(r); }
     let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647 * 2 - 1;
-    lead.forEach((b, i) => { const N = q.strokes ? 30 : 64; for (let t = 0; t < N; t++) { const z = t < N * .47 ? 1 : t < N * .75 ? .5 : .25, p = { x: b.p.x + rnd() * b.p.h * .16 * z, y: b.p.y + rnd() * b.p.h * .16 * z, h: b.p.h * (1 + rnd() * .1 * z), r: b.p.r + rnd() * .06 * z, w: Math.max(.8, Math.min(1.35, b.p.w + rnd() * .14 * z)), k: Math.max(-.25, Math.min(.25, b.p.k + rnd() * .1 * z)) }; const n = fit(city, router, lays[b.li], p, q.km); if (n && n.score > b.score) b = { ...n, li: b.li, lay: b.lay }; } lead[i] = b; say && say(from + (to - from) * (.5 + .5 * (i + 1) / lead.length)); });
+    lead.forEach((b, i) => { const N = q.only ? 24 : q.strokes ? 30 : 64; for (let t = 0; t < N; t++) { const z = t < N * .47 ? 1 : t < N * .75 ? .5 : .25, p = { x: b.p.x + rnd() * b.p.h * .16 * z, y: b.p.y + rnd() * b.p.h * .16 * z, h: b.p.h * (1 + rnd() * .1 * z), r: b.p.r + rnd() * .06 * z, w: Math.max(.8, Math.min(1.35, b.p.w + rnd() * .14 * z)), k: Math.max(-.25, Math.min(.25, b.p.k + rnd() * .1 * z)) }; const n = fit(city, router, lays[b.li], p, q.km); if (n && n.score > b.score) b = { ...n, li: b.li, lay: b.lay }; } lead[i] = b; say && say(from + (to - from) * (.5 + .5 * (i + 1) / lead.length)); });
     res.length = 0; res.push(...lead);
     res.sort((a, b) => b.score - a.score); const out = [];
     for (const r of res) { if (out.length >= want) break; if (out.every(o => Math.hypot(o.p.x - r.p.x, o.p.y - r.p.y) > Math.max(250, W * .22))) out.push(r); }
     return out.sort((a, b) => b.sim - a.sim);
   };
-  const here = pick(all.filter(inside), q.tries || (q.strokes ? 30 : 70), 4, .55, .8);
+  const here = pick(all.filter(inside), q.tries || (q.strokes ? 30 : 70), q.only ? 1 : 4, .55, .8);
   const tidy = r => pack(r, q);
+  if (q.only) return { text, here: here.map(tidy), away: [] };
   if (early && here.length) early({ text, here: here.map(tidy), away: [], partial: true });
   const else_ = pick(all.filter(c => !inside(c) && here.every(o => Math.hypot(o.p.x - c.p.x, o.p.y - c.p.y) > W * .45)), q.tries || (q.strokes ? 30 : 70), 3, .8, 1);
   return { text, here: here.map(tidy), away: else_.map(tidy) };
 }
-root.Core = { edit, rows, strokes, setRegion, clean, City, search, layout, MODES, G, toLL, toXY };
+// Distances worth trying for this text: each gives letters of a different, still drawable size
+function distances(q) {
+  const lay = q.strokes ? strokes(q.strokes) : rows(clean(q.text).trim().split(/\s+/).slice(0, 2), 0), k = lay.L * (q.mode === 'bike' ? 1.4 : 1.17) / 1000, sizes = q.strokes ? [800, 1150, 1600, 2200, 3000] : [330, 430, 560, 720, 920, 1200];
+  const out = [], fit = sizes.map(h => Math.round(h * k)); if (Math.max(...fit) < q.km * .8) fit.push(Math.round(q.km * .5), Math.round(q.km * .7), Math.round(q.km * 1.4)); // short text: letters are already huge
+  for (const km of fit) { if (km >= 3 && km <= 40 && km >= q.km * .4 && km <= Math.max(q.km * 2.4, q.km + 5) && Math.abs(km - q.km) >= Math.max(1, q.km * .1) && !out.includes(km)) out.push(km); } return out.sort((a, b) => Math.abs(a - q.km) - Math.abs(b - q.km));
+}
+root.Core = { distances, edit, rows, strokes, setRegion, clean, City, search, layout, MODES, G, toLL, toXY };
 })(typeof module !== 'undefined' ? module.exports : self);

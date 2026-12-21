@@ -4,7 +4,7 @@
 <meta name="claude:search" content="A GPS art and Strava art route planner for Baku. Type a number or short word, pick a travel mode, distance and area on a dark street map, and it finds running, walking or cycling routes on real streets that spell the text, with alternatives in other parts of the city and GPX, TCX and picture export, ready shapes, free drawing, share links and a live mode that guides a runner turn by turn. Interface in Azerbaijani.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0c1719;--panel:#122124;--raise:#1a2d31;--line:#2a4348;--ink:#eef5f3;--dim:#9db4b3;--a:#ff7a3d;--b:#35c9b4;--c:#b79bff;--d:#f2cd4c;--e:#ff8fb1;--f:#7fc4ff;--g:#b6db6b}
+:root{color-scheme:dark;--bg:#0c1719;--panel:#122124;--raise:#1a2d31;--line:#2a4348;--ink:#eef5f3;--dim:#9db4b3;--a:#ff7a3d;--b:#35c9b4;--c:#b79bff;--d:#f2cd4c;--e:#ff8fb1;--f:#7fc4ff;--g:#b6db6b;--h:#e46bff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Fira Sans Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;overflow:hidden}
@@ -54,6 +54,8 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--a);cursor:p
 .r em{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--k);color:#0c1719;font-style:normal;font-weight:700}
 .r svg{width:62px;height:42px}.r strong{display:block;font-weight:600;line-height:1.2}.r small{font-size:14px;color:var(--dim)}
 .r b{font-size:21px}
+#adv{margin-top:20px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}#adv h2{font-size:17px;line-height:1.2;margin:0 0 4px;font-weight:600}#a-t{margin:0 0 8px;font-size:16px;color:var(--dim)}#a-t b{color:var(--ink)}
+.a{display:grid;grid-template-columns:62px 1fr 42px;gap:10px;align-items:center;width:100%;min-height:44px;padding:0 6px;border:1px solid transparent;border-radius:8px;background:none;text-align:left}.a[aria-pressed=true]{background:var(--raise);border-color:var(--line)}.a span{font-weight:600}.a i{display:block;height:14px;border-radius:7px;background:var(--line)}.a.me i{background:var(--dim)}.a.top i{background:var(--b)}.a b{text-align:right}.a em{font-style:normal;font-size:14px;font-weight:400;color:var(--dim);display:block;line-height:1.1}
 .none{color:var(--dim);font-size:15px;margin:0 0 8px}
 </style>
 <canvas id="map" aria-label="Bakı küçə xəritəsi. Klikləyərək axtarış ərazisini seç."></canvas>
@@ -69,6 +71,7 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--a);cursor:p
 <div class="f"><label for="rad">Ərazinin radiusu <output id="rado"></output></label><input type="range" id="rad" min="1" max="6" step="0.5" value="3"></div>
 <div class="f"><b>Məhdudiyyətlər</b><div class="cks"><label class="ck"><input type="checkbox" id="np">Əsas prospektsiz</label><label class="ck"><input type="checkbox" id="ns">Xidmət yolu olmasın</label><label class="ck" id="stl"><input type="checkbox" id="st">Pilləkənsiz</label></div><p id="rules"></p></div>
 <div class="two"><button id="go"><i></i><span>Marşrut tap</span></button><button id="near">Mənə yaxın</button></div><p id="msg" role="status"></p>
+<section id="adv" aria-label="Məsafə tövsiyəsi" hidden><h2>Neçə km qaçsan daha yaxşı alınar?</h2><p id="a-t" role="status"></p><div id="a-l"></div></section>
 <div id="list"></div>
 </aside>
 <style>
