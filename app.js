@@ -76,7 +76,7 @@ cv.addEventListener('pointermove', e => {
   else { moved = 99; const q = [...ptr.entries()].find(([k]) => k !== e.pointerId)[1], d0 = Math.hypot(o[0] - q[0], o[1] - q[1]), d1 = Math.hypot(n[0] - q[0], n[1] - q[1]); view.x -= (n[0] - o[0]) / 2 / view.s; view.y -= (n[1] - o[1]) / 2 / view.s; if (d0 > 5) zoom(d1 / d0, (n[0] + q[0]) / 2, (n[1] + q[1]) / 2); }
   ptr.set(e.pointerId, n);
 });
-cv.addEventListener('pointerup', e => { const solo = ptr.size === 1; ptr.delete(e.pointerId); if (drag) { const d = drag; drag = null; if (moved > 12) reroute(d); paint(); return; } if (solo && moved <= 5) tap(e.offsetX, e.offsetY); });
+cv.addEventListener('pointerup', e => { const solo = ptr.size === 1; ptr.delete(e.pointerId); if (drag) { const d = drag; drag = null; paint(); if (moved > 12) { reroute(d); return; } } if (solo && moved <= 12) tap(e.offsetX, e.offsetY); });
 cv.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); drag = null; paint(); });
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0016)), e.offsetX, e.offsetY); }, { passive: false });
 function tap(px, py) {
