@@ -2,9 +2,9 @@
 <html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Küçə yazısı: Bakı və Sumqayıt</title>
 <meta name="claude:search" content="A GPS art and Strava art route planner for Baku. Type a number or short word, pick a travel mode, distance and area on a dark street map, and it finds running, walking or cycling routes on real streets that spell the text, with alternatives in other parts of the city and GPX, TCX and picture export, ready shapes, free drawing, share links and a live mode that guides a runner turn by turn. Interface in Azerbaijani.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&family=Fira+Sans+Extra+Condensed:ital,wght@1,700;1,800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0c1719;--panel:#122124;--raise:#1a2d31;--line:#2a4348;--ink:#eef5f3;--dim:#9db4b3;--a:#ff7a3d;--b:#35c9b4;--c:#b79bff;--d:#f2cd4c;--e:#ff8fb1;--f:#7fc4ff;--g:#b6db6b;--h:#e46bff}
+:root{color-scheme:dark;--bg:#0d0f11;--panel:#16191c;--raise:#262b30;--line:#373e44;--ink:#fff;--dim:#abb4ba;--track:#c93a1e;--a:#ff5f1f;--b:#22d3a6;--c:#b79bff;--d:#ffd23f;--e:#ff8fb1;--f:#6fc3ff;--g:#b6db6b;--h:#e46bff;--sp:"Fira Sans Extra Condensed","Fira Sans Condensed","Arial Narrow",Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Fira Sans Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;overflow:hidden}
@@ -18,7 +18,7 @@ button{cursor:pointer}
 #map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #side{position:fixed;left:12px;top:12px;bottom:12px;width:370px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow-y:auto;padding:16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 h1{font-size:25px;line-height:1.05;margin:0;font-weight:700}
-#side>p{margin:3px 0 14px;color:var(--dim);font-size:15px}
+
 .f{margin:0 0 14px}.f>label,.f>b{display:flex;justify-content:space-between;font-weight:500;font-size:15px;margin-bottom:6px}
 .f output{color:var(--ink);font-weight:700;font-size:17px}
 #text{width:100%;height:58px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 14px;font-size:32px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
@@ -51,7 +51,7 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--a);cursor:p
 #list h2{font-size:17px;margin:20px 0 8px;font-weight:600}
 .r{display:grid;grid-template-columns:32px 62px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:7px;min-height:64px}
 .r[aria-pressed=true]{border-color:var(--k);background:var(--raise)}
-.r em{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--k);color:#0c1719;font-style:normal;font-weight:700}
+.r em{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--k);color:#0d0f11;font-style:normal;font-weight:700}
 .r svg{width:62px;height:42px}.r strong{display:block;font-weight:600;line-height:1.2}.r small{font-size:14px;color:var(--dim)}
 .r b{font-size:21px}
 #adv{margin-top:20px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}#adv h2{font-size:17px;line-height:1.2;margin:0 0 4px;font-weight:600}#a-t{margin:0 0 8px;font-size:16px;color:var(--dim)}#a-t b{color:var(--ink)}
@@ -60,7 +60,7 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--a);cursor:p
 </style>
 <canvas id="map" aria-label="Bakı küçə xəritəsi. Klikləyərək axtarış ərazisini seç."></canvas>
 <aside id="side">
-<h1>Küçə yazısı</h1><p id="sub">Bakı küçələrində rəqəm və söz yaz</p>
+<header><h1>Küçə yazısı</h1><p id="sub">Bakı küçələrində rəqəm və söz yaz</p></header>
 <div class="f seg" id="city" role="radiogroup" aria-label="Şəhər" hidden></div>
 <div class="f seg" id="kinds" role="radiogroup" aria-label="Nə çəkirsən"><label><input type="radio" name="k" id="k-text" value="text" checked>Mətn</label><label><input type="radio" name="k" id="k-shape" value="shape">Forma</label><label><input type="radio" name="k" id="k-draw" value="draw">Rəsm</label></div>
 <div class="f" id="p-text"><label for="text">Nə yazırsan?</label><input id="text" name="text" maxlength="13" value="2027" autocomplete="off" spellcheck="false"><small class="hint">Boşluq ikinci sətrə keçirir: BAKI 2027</small></div>
@@ -82,10 +82,10 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--a);cursor:p
 #mix{font-size:14px;color:var(--dim)}#mix i{display:flex;height:9px;border-radius:5px;overflow:hidden;margin-bottom:6px;gap:2px}#mix i u{display:block}
 #mix span{white-space:nowrap;margin-right:12px}#mix span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--q);margin-right:5px}
 .act{display:flex;gap:8px;align-items:center}
-#send,#files{height:46px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:#0c1719;font-weight:700;white-space:nowrap}#files{background:var(--raise);color:var(--ink)}button.ck{background:none;cursor:pointer}#tools{grid-column:1/-1}
+#send,#files{height:46px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:#0d0f11;font-weight:700;white-space:nowrap}#files{background:var(--raise);color:var(--ink)}button.ck{background:none;cursor:pointer}#tools{grid-column:1/-1}
 #run{height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--a);color:#1c0c03;font-weight:700;white-space:nowrap}
 #tip{position:fixed;left:50%;transform:translateX(-50%);top:14px;margin-left:185px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:9px 16px;font-size:15px;color:var(--dim);white-space:nowrap}
-#osm{position:fixed;right:64px;top:12px;font-size:13px;color:var(--dim);background:#0c1719cc;padding:3px 8px;border-radius:6px}#osm a{color:inherit}
+#osm{position:fixed;right:64px;top:12px;font-size:13px;color:var(--dim);background:#0d0f11cc;padding:3px 8px;border-radius:6px}#osm a{color:inherit}
 #info .ck{white-space:nowrap}
 @media(max-width:1480px){#tip{display:none}#info{grid-template-columns:auto auto auto 1fr}#mix{grid-column:1/-1;order:9}.act{justify-self:end}}
 @media(max-width:860px){
@@ -95,7 +95,7 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--a);cursor:p
 <div id="zoom"><button id="zi" aria-label="Yaxınlaşdır">+</button><button id="zo" aria-label="Uzaqlaşdır">−</button><button id="zf" aria-label="Marşrutu göstər"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></button></div>
 <div id="tip">Ərazini seçmək üçün xəritəyə kliklə</div>
 <div id="osm">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></div>
-<section id="info" aria-label="Seçilmiş marşrut" hidden><div><b id="i-s"></b><small>oxşarlıq</small></div><div><b id="i-k"></b><small>məsafə</small></div><div><b id="i-t"></b><small id="i-tl">vaxt</small></div><div id="mix"></div><div class="act"><button id="run">Qaçışa başla</button><button id="send">Dostuna göndər</button><button id="files">Strava və fayllar</button></div><div class="cks" id="tools"><label class="ck"><input type="checkbox" id="tg">Hədəf forma</label><label class="ck" id="edl"><input type="checkbox" id="ed">Əllə düzəlt</label><button class="ck" id="undo" hidden>Düzəlişi geri al</button><button class="ck" id="try">Sınaq gedişi</button></div></section>
+<section id="info" aria-label="Seçilmiş marşrut" hidden><div><b id="i-s"></b><small>oxşarlıq</small></div><div><b id="i-k"></b><small>məsafə</small></div><div><b id="i-t"></b><small id="i-tl">vaxt</small></div><div id="mix"></div><div class="act"><button id="run">Qaçışa başla</button><button id="there">Starta get</button><button id="send">Dostuna göndər</button><button id="files">Strava və fayllar</button></div><div class="cks" id="tools"><label class="ck"><input type="checkbox" id="tg">Hədəf forma</label><label class="ck" id="edl"><input type="checkbox" id="ed">Əllə düzəlt</label><button class="ck" id="undo" hidden>Düzəlişi geri al</button><button class="ck" id="try">Sınaq gedişi</button></div></section>
 <style>
 .run #side,.run #info,.run #tip{display:none}.run #map{height:100%}
 #live{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(520px,calc(100% - 24px));background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:16px}
@@ -110,9 +110,9 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--a);cursor:p
 <style>
 dialog{width:min(480px,calc(100% - 24px));max-height:88dvh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px}dialog::backdrop{background:#060c0ecc}
 dialog h2{font-size:23px;line-height:1.1;margin:0 48px 12px 0}dialog h3{font-size:18px;margin:18px 0 6px}dialog ol{margin:0;padding-left:22px}dialog li{margin:5px 0}dialog p{margin:8px 0 0;color:var(--dim);font-size:15px}dialog p.w{color:var(--d)}
-#o-x{position:absolute;right:12px;top:12px;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--raise);font-size:20px}
+#o-x,.x{position:absolute;right:12px;top:12px;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--raise);font-size:20px}
 .dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.dl button{min-height:58px;border:1px solid var(--line);border-radius:10px;background:var(--raise);font-weight:700;line-height:1.15;padding:6px}.dl small{display:block;font-weight:400;color:var(--dim);font-size:14px}dialog a{color:var(--b)}
-#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;background:var(--ink);color:#0c1719;font-weight:600;padding:11px 18px;border-radius:24px;max-width:calc(100% - 32px);text-align:center}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;background:var(--ink);color:#0d0f11;font-weight:600;padding:11px 18px;border-radius:24px;max-width:calc(100% - 32px);text-align:center}
 </style>
 <div id="toast" role="status" hidden></div>
 <dialog id="out" aria-labelledby="o-h"><button id="o-x" aria-label="Bağla">✕</button><h2 id="o-h">Strava ilə işlətmək</h2>
@@ -120,7 +120,29 @@ dialog h2{font-size:23px;line-height:1.1;margin:0 48px 12px 0}dialog h3{font-siz
 <h3>Marşrutu Strava-nın içinə salmaq</h3><ol><li>Aşağıdan <b>GPX</b> yüklə.</li><li><a href="https://www.strava.com/routes/new" target="_blank" rel="noopener">strava.com</a> saytını brauzerdə aç: Dashboard → My Routes → Create New Route, yükləmə düyməsi ilə faylı seç, Save bas.</li><li>Strava tətbiqində Record ekranında <b>Add Route</b> ilə seç.</li></ol>
 <p class="w">Faylı Strava tətbiqində "fəaliyyət" kimi idxal etmə: marşrut yox, qaçılmamış qaçış kimi yazıla bilər.</p>
 <h3>Fayllar</h3><div class="dl"><button id="gpx">GPX<small>Strava, Komoot</small></button><button id="tcx">TCX<small>Garmin, saat</small></button><button id="png">Şəkil<small>story üçün</small></button></div></dialog>
-<section id="live" aria-label="Canlı rejim" aria-live="polite" hidden><div id="l-top"><svg id="l-i" viewBox="0 0 44 44" aria-hidden="true"></svg><div><b id="l-b"></b><span id="l-s"></span></div><button id="l-x">Dayan</button></div><div id="l-bar"><i id="l-p"></i></div><div id="l-n"><div><b id="l-d"></b><small>keçdin, km</small></div><div><b id="l-l"></b><small>qalıb, km</small></div><div><b id="l-t"></b><small>vaxt</small></div></div><p id="l-sim">Sınaq gedişi: GPS yoxdur, sürət 8 dəfə artırılıb</p></section>
+<dialog id="nav" aria-labelledby="n-h"><button class="x" aria-label="Bağla">✕</button><h2 id="n-h">Starta necə gedək?</h2><p id="n-p"></p><div class="go2"><a id="n-g" target="_blank" rel="noopener">Google Maps<small>piyada, avtobus, maşın</small></a><a id="n-w" target="_blank" rel="noopener">Waze<small>maşınla</small></a></div></dialog>
+<section id="live" aria-label="Canlı rejim" aria-live="polite" hidden><div id="l-top"><svg id="l-i" viewBox="0 0 44 44" aria-hidden="true"></svg><div><b id="l-b"></b><span id="l-s"></span></div><button id="l-x">Dayan</button></div><div id="l-bar"><i id="l-p"></i></div><div id="l-n"><div><b id="l-d"></b><small>keçdin, km</small></div><div><b id="l-l"></b><small>qalıb, km</small></div><div><b id="l-t"></b><small>vaxt</small></div></div><button id="l-nav" hidden>Google Maps və ya Waze ilə get</button><p id="l-sim">Sınaq gedişi: GPS yoxdur, sürət 8 dəfə artırılıb</p></section>
+<style>
+/* running track header, race-bib input, slanted controls */
+header{position:relative;margin:-16px -16px 16px;padding:18px 16px 15px;overflow:hidden;background:var(--track) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 370 100' preserveAspectRatio='xMaxYMid slice'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.42' stroke-width='1.6'%3E%3Cpath d='M150 128C230 128 262 96 300 40S372-22 430-22M176 142C258 142 288 108 326 52S398-8 456-8M202 156C286 156 314 120 352 64S424 6 482 6M124 114C202 114 236 84 274 28S346-36 404-36M228 170C314 170 340 132 378 76'/%3E%3C/g%3E%3C/svg%3E") right center/cover no-repeat}
+h1{font:italic 800 38px/.95 var(--sp);text-transform:uppercase}header p{margin:5px 0 0;color:#fff;font-size:16px;font-weight:500}
+#text{height:78px;background:#fff;color:#111;border:0;border-radius:6px;text-align:center;font:italic 800 56px/1 var(--sp);letter-spacing:.02em;background-image:radial-gradient(circle at 12px 12px,#16191c 4px,#0000 4.6px),radial-gradient(circle at calc(100% - 12px) 12px,#16191c 4px,#0000 4.6px),radial-gradient(circle at 12px calc(100% - 12px),#16191c 4px,#0000 4.6px),radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#16191c 4px,#0000 4.6px),linear-gradient(var(--track),var(--track));background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 0}
+.seg{border-radius:6px;padding:3px;gap:3px}.seg label{border-radius:4px;transform:skewX(-8deg)}.seg label:has(:checked){background:#fff;color:#111}
+.f output{font:italic 800 24px/1 var(--sp)}
+.ck{border-radius:6px}.ck:has(:checked){border-color:var(--a)}.ck:has(:checked)::before{border-color:var(--a)}
+#go{border-radius:5px;transform:skewX(-8deg);width:calc(100% - 6px);margin-left:3px;color:#160a03;font:italic 800 24px/1 var(--sp);text-transform:uppercase;white-space:nowrap}#go span{display:block;transform:skewX(8deg)}#go:disabled{font-size:19px;text-transform:none}
+#near,#run,#send,#files,#there,#l-x,#l-nav{position:relative;isolation:isolate;border:0;background:none;padding:0 20px;font-weight:700;white-space:nowrap}
+:is(#near,#run,#send,#files,#there,#l-x,#l-nav)::before{content:"";position:absolute;inset:0 4px;z-index:-1;border-radius:5px;background:var(--raise);transform:skewX(-8deg)}
+#run{font:italic 800 23px/1 var(--sp);text-transform:uppercase;color:#160a03}#run::before{background:var(--a)}#send{color:#111}#send::before{background:#fff}#there{height:46px;color:var(--ink)}#there::before{box-shadow:inset 0 0 0 2px var(--a)}
+#i-s,#i-k,#i-t{font:italic 800 36px/1 var(--sp)!important;white-space:nowrap}#i-s{color:var(--a)}
+.r{border-radius:6px}.r em{width:30px;height:30px;border-radius:5px;transform:skewX(-8deg);font:italic 800 20px/1 var(--sp)}.r b,.a b,.a span{font:italic 800 25px/1 var(--sp)}.a span{font-size:20px}.a b{font-size:21px}.a em{font-family:"Fira Sans Condensed",sans-serif}.a i{border-radius:3px;transform:skewX(-20deg)}
+#list h2,#adv h2,dialog h2{font:italic 800 23px/1.1 var(--sp)}dialog h2{font-size:29px}
+#side,#info{border-radius:10px}#adv,#p-shape label,#pad,.row button,.btn{border-radius:6px}#zoom button{border-radius:6px}
+#live{border-radius:12px}#l-b{font:italic 800 48px/1 var(--sp)}#live[data-tone=bad] #l-b{font-size:36px}#l-n b{font:italic 800 34px/1 var(--sp)}#l-nav{display:block;width:100%;height:50px;margin-top:12px}#l-nav[hidden]{display:none}#l-nav::before{background:#fff}#l-nav{color:#111}
+.go2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.go2 a{display:grid;place-content:center;text-align:center;min-height:84px;border-radius:6px;background:var(--raise);color:var(--ink);text-decoration:none;font:italic 800 25px/1.1 var(--sp)}.go2 a:first-child{background:var(--a);color:#160a03}.go2 small{font:500 15px/1.3 "Fira Sans Condensed",sans-serif}
+@media(max-width:1480px){#info{grid-template-columns:auto auto auto 1fr}.act{grid-column:1/-1;grid-row:2;justify-self:stretch}#mix{grid-column:4;grid-row:1}}
+@media(max-width:860px){header{border-radius:13px 13px 0 0}#side{border-radius:14px 14px 0 0}#info{grid-template-columns:repeat(3,1fr);gap:12px 8px}#i-s,#i-k,#i-t{font-size:30px!important}#l-b{font-size:42px}.act{grid-row:auto}#mix{grid-column:1/-1;grid-row:auto}#there,#send,#files{flex:1 1 40%;height:50px}#there{flex-basis:100%}#run{font-size:27px;height:58px}}
+</style>
 <script src="core.js"></script>
 <script src="live.js"></script>
 <script src="shapes.js"></script>

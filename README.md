@@ -7,6 +7,7 @@ Bakı və Sumqayıt küçələrində rəqəm və söz "yazan" qaçış, yeriyiş
 - Marşrutları oxşarlıq faizi ilə müqayisə et, xətti dartıb əllə düzəlt.
 - Məsafə tövsiyəsi: eyni yazını başqa məsafələrdə real küçələrdə sınayıb neçə km-in daha oxunaqlı alındığını göstərir.
 - **Dostuna göndər**: marşrut linkin içində gedir, qarşı tərəf telefonda hazır açır.
+- **Starta get**: başlanğıc nöqtəsini Google Maps və ya Waze-də açır.
 - GPX, TCX və story şəkli yüklə.
 - **Qaçışa başla**: telefonda yerini göstərir, dönüşləri deyir, yoldan çıxanda xəbərdarlıq edir.
 

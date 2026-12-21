@@ -2,7 +2,7 @@
 const $ = i => document.getElementById(i), cv = $('map'), ctx = cv.getContext('2d'), base = document.createElement('canvas'), bx = base.getContext('2d');
 const COL = ['--a', '--b', '--c', '--d', '--e', '--f', '--g', '--h'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
 const { toXY } = Core, m5 = (a, b) => toXY((a + 4976000) / 1e5, (b + 4029000) / 1e5);
-const KIND = [['Prospekt', '#ff7a3d', [1]], ['Küçə', '#f2cd4c', [2, 3]], ['Həyət və xidmət yolu', '#35c9b4', [4, 5]], ['Piyada yolu', '#7fc4ff', [6]], ['Pilləkən', '#ff8fb1', [7]]];
+const KIND = [['Prospekt', '#ff5f1f', [1]], ['Küçə', '#ffd23f', [2, 3]], ['Həyət və xidmət yolu', '#22d3a6', [4, 5]], ['Piyada yolu', '#6fc3ff', [6]], ['Pilləkən', '#ff8fb1', [7]]];
 let W = 0, H = 0, dpr = 1, view = { x: 7500, y: -10000, s: .06 }, drawn = null, layers = null, metro = [], routes = [], sel = 0, at = [49.86, 40.385], worker, job = 0, busy = false, me = null, live = null, region = null, regions = [], load = 0, drag = null, onmsg = null, pad = [], shared = null;
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), toast = t => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 3500); };
 
@@ -11,38 +11,38 @@ const mode = () => document.querySelector('[name=m]:checked').value;
 const P = (x, y) => [(x - view.x) * view.s + W / 2, (-y - view.y) * view.s + H / 2];
 const rot = d => ['şərqə', 'şimal-şərqə', 'şimala', 'şimal-qərbə', 'qərbə', 'cənub-qərbə', 'cənuba', 'cənub-şərqə'][(Math.round(d / (Math.PI / 4)) + 8) % 8], dist = m => m < 950 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1) + ' km';
 const inv = (px, py) => [(px - W / 2) / view.s + view.x, -((py - H / 2) / view.s + view.y)];
-function room() { const wide = innerWidth > 860; return wide ? { l: 400, r: 70, t: 60, b: $('info').hidden ? 30 : $('info').offsetHeight + 40 } : { l: 20, r: 64, t: 34, b: 20 }; }
+function room() { const wide = innerWidth > 860; return wide ? { l: 400, r: 70, t: 60, b: $('info').hidden ? 30 : $('info').offsetHeight + 40 } : { l: 48, r: 70, t: 34, b: 24 }; }
 function size() { const wide = innerWidth > 860, box = wide ? document.body : $('side'); if ($('info').parentNode !== box) box.insertBefore($('info'), wide ? null : $('adv')); const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; for (const c of [cv, base]) { c.width = W * dpr; c.height = H * dpr; } drawn = null; paint(); }
 function drawBase() {
-  bx.setTransform(1, 0, 0, 1, 0, 0); bx.fillStyle = '#0f1c1f'; bx.fillRect(0, 0, base.width, base.height); if (!layers) return;
+  bx.setTransform(1, 0, 0, 1, 0, 0); bx.fillStyle = '#121517'; bx.fillRect(0, 0, base.width, base.height); if (!layers) return;
   const k = view.s * dpr; bx.setTransform(k, 0, 0, k, (W / 2 - view.x * view.s) * dpr, (H / 2 - view.y * view.s) * dpr);
-  bx.fillStyle = '#14272a'; bx.fill(layers.land);
-  bx.fillStyle = '#081113'; bx.fill(layers.w); bx.fillStyle = '#14272a'; bx.fill(layers.l); bx.fillStyle = '#17362f'; bx.fill(layers.g);
+  bx.fillStyle = '#1b1f22'; bx.fill(layers.land);
+  bx.fillStyle = '#0a1826'; bx.fill(layers.w); bx.fillStyle = '#1b1f22'; bx.fill(layers.l); bx.fillStyle = '#1c2c22'; bx.fill(layers.g);
   bx.lineCap = 'round'; bx.lineJoin = 'round'; const s = view.s, px = v => v / s;
   const st = (c, col, w) => { bx.strokeStyle = col; bx.lineWidth = Math.max(px(w), 0); bx.stroke(layers[c]); };
-  if (s > .13) { st(5, '#24393d', s > .4 ? 1.6 : .7); st(6, '#29443f', s > .4 ? 1.3 : .6); st(7, '#4a3f4a', 1.2); }
-  if (s > .075) st(4, '#2a4247', s > .3 ? 2.2 : .8);
-  st(3, '#304b50', s > .3 ? 3 : s > .1 ? 1.2 : .6); st(2, '#3b5a5f', s > .3 ? 4.5 : s > .1 ? 2 : 1); st(1, '#4a6d71', s > .3 ? 5.5 : s > .1 ? 2.6 : 1.4); st(0, '#6d6650', s > .3 ? 6 : 1.8);
+  if (s > .13) { st(5, '#2b3135', s > .4 ? 1.6 : .7); st(6, '#2e3833', s > .4 ? 1.3 : .6); st(7, '#4a4146', 1.2); }
+  if (s > .075) st(4, '#333a3f', s > .3 ? 2.2 : .8);
+  st(3, '#3d454b', s > .3 ? 3 : s > .1 ? 1.2 : .6); st(2, '#4e585f', s > .3 ? 4.5 : s > .1 ? 2 : 1); st(1, '#66717a', s > .3 ? 5.5 : s > .1 ? 2.6 : 1.4); st(0, '#84694c', s > .3 ? 6 : 1.8);
   drawn = { ...view };
 }
 let raf = 0, idle = 0;
 const paint = () => { if (!raf) raf = requestAnimationFrame(frame); };
 function trace(line, f) { ctx.beginPath(); line.forEach((p, i) => { const q = P(...p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); if (f !== 0) ctx.stroke(); }
-function label(t, x, y, font, col) { ctx.font = font; ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#0c1719'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); }
+function label(t, x, y, font, col) { ctx.font = font; ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#0d0f11'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); }
 function frame() {
   raf = 0; if (!drawn) drawBase();
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0f1c1f'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#121517'; ctx.fillRect(0, 0, cv.width, cv.height);
   if (drawn) { const k = view.s / drawn.s, ox = (W / 2 + (drawn.x - view.x) * view.s - W / 2 * k) * dpr, oy = (H / 2 + (drawn.y - view.y) * view.s - H / 2 * k) * dpr; ctx.setTransform(k, 0, 0, k, ox, oy); ctx.drawImage(base, 0, 0);
     if (drawn.x !== view.x || drawn.y !== view.y || drawn.s !== view.s) { clearTimeout(idle); idle = setTimeout(() => { drawn = null; paint(); }, 110); } }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = ctx.lineJoin = 'round';
   // search area
-  if (!live) { const c = P(...toXY(...at)), R = $('rad').value * 1000 * view.s; ctx.beginPath(); ctx.arc(...c, R, 0, 7); ctx.fillStyle = '#ffffff09'; ctx.fill(); ctx.setLineDash([5, 6]); ctx.lineWidth = 1.5; ctx.strokeStyle = '#cfe3e0aa'; ctx.stroke(); ctx.setLineDash([]); }
+  if (!live) { const c = P(...toXY(...at)), R = $('rad').value * 1000 * view.s; ctx.beginPath(); ctx.arc(...c, R, 0, 7); ctx.fillStyle = '#ffffff09'; ctx.fill(); ctx.setLineDash([5, 6]); ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff99'; ctx.stroke(); ctx.setLineDash([]); }
   const F = '"Fira Sans Condensed","Arial Narrow",sans-serif';
-  if (view.s > .045) { const put = []; for (const [n, x, y] of metro) { const q = P(x, y); if (q[0] < -40 || q[1] < -20 || q[0] > W + 40 || q[1] > H + 20 || put.some(o => Math.abs(o[0] - q[0]) < 92 && Math.abs(o[1] - q[1]) < 18)) continue; put.push(q); ctx.beginPath(); ctx.arc(...q, 2.5, 0, 7); ctx.fillStyle = '#9db4b3'; ctx.fill(); label(n, q[0], q[1] - 7, '500 13px ' + F, '#b4c8c6'); } }
+  if (view.s > .045) { const put = []; for (const [n, x, y] of metro) { const q = P(x, y); if (q[0] < -40 || q[1] < -20 || q[0] > W + 40 || q[1] > H + 20 || put.some(o => Math.abs(o[0] - q[0]) < 92 && Math.abs(o[1] - q[1]) < 18)) continue; put.push(q); ctx.beginPath(); ctx.arc(...q, 2.5, 0, 7); ctx.fillStyle = '#abb4ba'; ctx.fill(); label(n, q[0], q[1] - 7, '500 13px ' + F, '#c3cbd0'); } }
   const order = routes.map((_, i) => i).filter(i => i !== sel && !live); if (routes[sel]) order.push(sel);
   for (const i of order) {
     const r = routes[i], on = i === sel, col = COL[i];
-    ctx.strokeStyle = '#0a1214'; ctx.lineWidth = on ? 9 : 5; ctx.globalAlpha = on ? .9 : .5; trace(r.xy); ctx.globalAlpha = on ? 1 : .75; ctx.strokeStyle = col; ctx.lineWidth = on ? 5 : 2.5; trace(r.xy); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#0b0d0e'; ctx.lineWidth = on ? 9 : 5; ctx.globalAlpha = on ? .9 : .5; trace(r.xy); ctx.globalAlpha = on ? 1 : .75; ctx.strokeStyle = col; ctx.lineWidth = on ? 5 : 2.5; trace(r.xy); ctx.globalAlpha = 1;
     if (!on) { const q = P(...toXY(...r.c)); badge(q, r.name, col); }
   }
   const r = routes[sel];
@@ -52,17 +52,17 @@ function frame() {
     for (const pass of [0, 1]) {
     let d = 0, nextA = 160 / view.s, km = 1; const step = r.km > 24 ? 5 : r.km > 12 ? 2 : 1; km = step;
     for (let i = 1; i < r.xy.length; i++) { const a = r.xy[i - 1], b = r.xy[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      while (!pass && d + l >= nextA) { const t = (nextA - d) / l, q = P(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), g = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); ctx.save(); ctx.translate(...q); ctx.rotate(g); ctx.beginPath(); ctx.moveTo(-3, -4); ctx.lineTo(3, 0); ctx.lineTo(-3, 4); ctx.strokeStyle = '#0c1719'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); nextA += 90 / view.s; }
-      while (pass && d + l >= km * 1000) { const t = (km * 1000 - d) / l, q = P(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); ctx.beginPath(); ctx.arc(...q, 10, 0, 7); ctx.fillStyle = '#0c1719'; ctx.fill(); ctx.strokeStyle = COL[sel]; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '600 13px ' + F; ctx.textAlign = 'center'; ctx.fillText(km, q[0], q[1] + 4.5); km += step; }
+      while (!pass && d + l >= nextA) { const t = (nextA - d) / l, q = P(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), g = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); ctx.save(); ctx.translate(...q); ctx.rotate(g); ctx.beginPath(); ctx.moveTo(-3, -4); ctx.lineTo(3, 0); ctx.lineTo(-3, 4); ctx.strokeStyle = '#0d0f11'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); nextA += 90 / view.s; }
+      while (pass && d + l >= km * 1000) { const t = (km * 1000 - d) / l, q = P(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); ctx.beginPath(); ctx.arc(...q, 10, 0, 7); ctx.fillStyle = '#0d0f11'; ctx.fill(); ctx.strokeStyle = COL[sel]; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '600 13px ' + F; ctx.textAlign = 'center'; ctx.fillText(km, q[0], q[1] + 4.5); km += step; }
       d += l; }
     }
     if (live) { ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = 3; if (live.trail.length > 1) trace(live.trail); }
-    badge(P(...r.xy[r.xy.length - 1]), 'Son', '#eef5f3'); badge(P(...r.xy[0]), 'Start', '#eef5f3');
+    badge(P(...r.xy[r.xy.length - 1]), 'SON', '#ffffff'); badge(P(...r.xy[0]), 'START ›', COL[0] === COL[sel] ? '#ffffff' : COL[sel]);
   }
   if (drag) { const a = P(...drag.from), b = P(...drag.to); ctx.setLineDash([6, 6]); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(...b, 11, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); }
   if (me) { const q = P(...me.xy); ctx.beginPath(); ctx.arc(...q, Math.max(12, Math.min(200, (me.acc || 0) * view.s)), 0, 7); ctx.fillStyle = '#4da3ff33'; ctx.fill(); ctx.beginPath(); ctx.arc(...q, 8, 0, 7); ctx.fillStyle = '#4da3ff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); }
 }
-function badge(q, t, col) { ctx.font = '700 14px "Fira Sans Condensed","Arial Narrow",sans-serif'; const w = Math.max(24, ctx.measureText(t).width + 14); ctx.beginPath(); ctx.roundRect(q[0] - w / 2, q[1] - 12, w, 24, 12); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#0c1719'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#0c1719'; ctx.textAlign = 'center'; ctx.fillText(t, q[0], q[1] + 5); }
+function badge(q, t, col) { ctx.font = 'italic 800 18px "Fira Sans Extra Condensed","Arial Narrow",sans-serif'; const w = Math.max(24, ctx.measureText(t).width + 14); ctx.beginPath(); const X = q[0] - w / 2, Y = q[1] - 13; ctx.moveTo(X + 4, Y); ctx.lineTo(X + w + 2, Y); ctx.lineTo(X + w - 2, Y + 26); ctx.lineTo(X, Y + 26); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#0d0f11'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#0d0f11'; ctx.textAlign = 'center'; ctx.fillText(t, q[0], q[1] + 6); }
 function zoom(f, px = W / 2, py = H / 2) { const s = Math.max(.02, Math.min(1.6, view.s * f)), k = 1 / view.s - 1 / s; view.x += (px - W / 2) * k; view.y += (py - H / 2) * k; view.s = s; paint(); }
 function frameOn(xy) { const p = room(); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of xy) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, -y); d = Math.max(d, -y); } const s = Math.min((W - p.l - p.r) / (c - a), (H - p.t - p.b) / (d - b), 1) * .92; view.s = s; view.x = (a + c) / 2 - ((p.l - p.r) / 2) / s; view.y = (b + d) / 2 - ((p.t - p.b) / 2) / s; paint(); }
 
@@ -81,6 +81,7 @@ cv.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); drag = null
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0016)), e.offsetX, e.offsetY); }, { passive: false });
 function tap(px, py) {
   if (live) return;
+  if (routes[sel]) { const q = P(...routes[sel].xy[0]); if (Math.abs(px - q[0]) < 38 && Math.abs(py - q[1]) < 22) return guide(); }
   let hit = -1, bd = 12; routes.forEach((r, i) => { for (let k = 1; k < r.xy.length; k++) { const a = P(...r.xy[k - 1]), b = P(...r.xy[k]), dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy, t = q ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / q)) : 0, d = Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t); if (d < bd) { bd = d; hit = i; } } });
   if (hit >= 0 && hit !== sel) return pick(hit, false); if (hit === sel && hit >= 0) return;
   at = Core.toLL(...inv(px, py)); stale(); paint();
@@ -197,16 +198,24 @@ $('tcx').onclick = () => {
   save(fname(r, 'tcx'), `<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Courses><Course><Name>${esc(r.text.slice(0, 15))}</Name><Lap><TotalTimeSeconds>${Math.round(g.len / v)}</TotalTimeSeconds><DistanceMeters>${g.len.toFixed(1)}</DistanceMeters><BeginPosition>${pos(r.line[0])}</BeginPosition><EndPosition>${pos(r.line[n])}</EndPosition><Intensity>Active</Intensity></Lap><Track>\n${r.line.map((p, i) => `<Trackpoint><Time>${new Date(T0 + g.d[i] / v * 1000).toISOString()}</Time><Position>${pos(p)}</Position><DistanceMeters>${g.d[i].toFixed(1)}</DistanceMeters></Trackpoint>`).join('\n')}\n</Track></Course></Courses></TrainingCenterDatabase>`, 'application/vnd.garmin.tcx+xml');
 };
 $('png').onclick = async () => {
-  const r = routes[sel], W = 1080, H = 1350, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H; x.fillStyle = '#14272a'; x.fillRect(0, 0, W, H);
+  const r = routes[sel], W = 1080, H = 1350, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H; x.fillStyle = '#1b1f22'; x.fillRect(0, 0, W, H);
   let a = 1e9, b = 1e9, e = -1e9, f = -1e9; for (const [u, v] of r.xy) { a = Math.min(a, u); e = Math.max(e, u); b = Math.min(b, -v); f = Math.max(f, -v); } const s = Math.min(900 / (e - a), 760 / (f - b)), ox = W / 2 - (a + e) / 2 * s, oy = 690 - (b + f) / 2 * s;
-  x.setTransform(s, 0, 0, s, ox, oy); x.fillStyle = '#081113'; x.fill(layers.w); x.fillStyle = '#14272a'; x.fill(layers.l); x.fillStyle = '#17362f'; x.fill(layers.g); for (const [k, col, w] of [[5, '#223539', 1.5], [6, '#243b38', 1.5], [4, '#28403f', 2], [3, '#2e484c', 3], [2, '#37545a', 5], [1, '#44656a', 7], [0, '#5f5a48', 8]]) { x.strokeStyle = col; x.lineWidth = w / s; x.stroke(layers[k]); }
-  x.setTransform(1, 0, 0, 1, 0, 0); let g = x.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, '#0c1719'); g.addColorStop(1, '#0c171900'); x.fillStyle = g; x.fillRect(0, 0, W, 260); g = x.createLinearGradient(0, 1080, 0, H); g.addColorStop(0, '#0c171900'); g.addColorStop(.5, '#0c1719'); x.fillStyle = g; x.fillRect(0, 1080, W, 270);
-  x.lineJoin = x.lineCap = 'round'; for (const [col, w] of [['#0a1214', 26], [COL[0], 15]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); r.xy.forEach((p, i) => { const q = [p[0] * s + ox, -p[1] * s + oy]; i ? x.lineTo(...q) : x.moveTo(...q); }); x.stroke(); }
-  const F = '"Fira Sans Condensed","Arial Narrow",sans-serif'; x.fillStyle = '#eef5f3'; x.textAlign = 'left'; x.font = '700 96px ' + F; x.fillText(r.text, 70, 140); x.font = '700 72px ' + F; x.fillText(r.km.toFixed(1) + ' km', 70, 1250); x.fillStyle = '#9db4b3'; x.font = '500 34px ' + F; x.fillText(region.name + ' · ' + { walk: 'yeriyiş', run: 'qaçış', bike: 'velosiped' }[r.mode], 70, 1300); x.textAlign = 'right'; x.font = '400 26px ' + F; x.fillText('Küçə yazısı', W - 70, 1262); x.fillText('© OpenStreetMap', W - 70, 1300);
+  x.setTransform(s, 0, 0, s, ox, oy); x.fillStyle = '#0a1826'; x.fill(layers.w); x.fillStyle = '#1b1f22'; x.fill(layers.l); x.fillStyle = '#1c2c22'; x.fill(layers.g); for (const [k, col, w] of [[5, '#292f33', 1.5], [6, '#2c3531', 1.5], [4, '#31383d', 2], [3, '#3a4247', 3], [2, '#49535a', 5], [1, '#5e6971', 7], [0, '#7a6248', 8]]) { x.strokeStyle = col; x.lineWidth = w / s; x.stroke(layers[k]); }
+  x.setTransform(1, 0, 0, 1, 0, 0); let g = x.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, '#0d0f11'); g.addColorStop(1, '#0d0f1100'); x.fillStyle = g; x.fillRect(0, 0, W, 260); g = x.createLinearGradient(0, 1080, 0, H); g.addColorStop(0, '#0d0f1100'); g.addColorStop(.5, '#0d0f11'); x.fillStyle = g; x.fillRect(0, 1080, W, 270);
+  x.lineJoin = x.lineCap = 'round'; for (const [col, w] of [['#0b0d0e', 26], [COL[0], 15]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); r.xy.forEach((p, i) => { const q = [p[0] * s + ox, -p[1] * s + oy]; i ? x.lineTo(...q) : x.moveTo(...q); }); x.stroke(); }
+  const F = '"Fira Sans Condensed","Arial Narrow",sans-serif', S = '"Fira Sans Extra Condensed","Arial Narrow",sans-serif'; x.fillStyle = '#ffffff'; x.textAlign = 'left'; x.font = 'italic 800 150px ' + S; x.fillText(r.text, 66, 170); x.font = 'italic 800 104px ' + S; x.fillText(r.km.toFixed(1) + ' km', 70, 1250); x.fillStyle = '#abb4ba'; x.font = '500 34px ' + F; x.fillText(region.name + ' · ' + { walk: 'yeriyiş', run: 'qaçış', bike: 'velosiped' }[r.mode], 70, 1300); x.textAlign = 'right'; x.font = '400 26px ' + F; x.fillText('Küçə yazısı', W - 70, 1262); x.fillText('© OpenStreetMap', W - 70, 1300);
   const blob = await new Promise(z => c.toBlob(z, 'image/png')), name = fname(r, 'png'), file = new File([blob], name, { type: 'image/png' });
   if (!saver && matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (err) { if (err.name === 'AbortError') return; } } save(name, blob, 'image/png');
 };
-$('files').onclick = () => $('out').showModal(); $('o-x').onclick = () => $('out').close(); $('out').addEventListener('click', e => { if (e.target === $('out')) $('out').close(); });
+$('files').onclick = () => $('out').showModal(); $('o-x').onclick = () => $('out').close();
+for (const d of ['out', 'nav']) $(d).addEventListener('click', e => { if (e.target === $(d) || e.target.closest('.x, .go2 a')) $(d).close(); });
+// Hand the way to the start over to a navigation app; on phones these links open the installed app
+function guide() {
+  const r = routes[sel]; if (!r) return; const [lon, lat] = r.line[0], to = lat.toFixed(6) + ',' + lon.toFixed(6), start = where(r.line[0]);
+  $('n-g').href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(to); $('n-w').href = 'https://waze.com/ul?ll=' + encodeURIComponent(to) + '&navigate=yes';
+  $('n-p').textContent = 'Start: ' + start + (me ? '. Səndən ' + dist(Math.hypot(r.xy[0][0] - me.xy[0], r.xy[0][1] - me.xy[1])) + ' uzaqda.' : '.') + ' Çatanda bura qayıt və başla.'; $('nav').showModal();
+}
+$('there').onclick = guide; $('l-nav').onclick = guide;
 
 // The whole route travels inside the link, so nothing has to be stored on a server
 const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -250,7 +259,7 @@ function card(icon, big, small, tone) { $('l-i').innerHTML = `<path d="${TURN[ic
 function startRun(sim) {
   const r = routes[sel]; if (!r) return; if (live) stopRun(); try { audio = audio || new (self.AudioContext || self.webkitAudioContext)(); audio.resume(); } catch {}
   live = { g: new Live(r.xy), r, t0: 0, follow: true, zoom: r.mode === 'bike' ? .55 : .9, trail: [], said: {}, sim: null, watch: null, lock: null };
-  document.body.classList.add('run'); $('live').hidden = false; $('l-sim').hidden = !sim; size(); wake(); card('ahead', 'GPS gözlənilir…', 'Açıq yerdə bir neçə saniyə çəkir'); stats(0, r.km * 1000);
+  document.body.classList.add('run'); $('live').hidden = false; $('l-sim').hidden = !sim; $('l-nav').hidden = true; size(); wake(); card('ahead', 'GPS gözlənilir…', 'Açıq yerdə bir neçə saniyə çəkir'); stats(0, r.km * 1000);
   if (sim) { let s = 0; const v = Core.MODES[r.mode].kmh / 3.6 * 8, L = live.g.len; const step = () => { if (!live) return; s = Math.min(L, s + v * .25); const p = live.g.at(s), n = [Math.sin(s / 23) * 4, Math.cos(s / 31) * 4]; feed(p[0] + n[0], p[1] + n[1], 8); }; step(); live.sim = setInterval(step, 250); return; }
   if (!navigator.geolocation) return failRun('Bu brauzer yeri göstərə bilmir.');
   live.watch = navigator.geolocation.watchPosition(p => { if (p.coords.accuracy > 70) { if (live && !live.t0) card('ahead', 'GPS zəifdir', 'Dəqiqlik ' + Math.round(p.coords.accuracy) + ' m, açıq yerə çıx'); return; } feed(...toXY(p.coords.longitude, p.coords.latitude), p.coords.accuracy); },
@@ -260,6 +269,7 @@ function failRun(t) { stopRun(); $('msg').textContent = t; $('msg').scrollIntoVi
 function stats(done, left) { $('l-d').textContent = (done / 1000).toFixed(2); $('l-l').textContent = (left / 1000).toFixed(2); const t = live?.t0 ? Math.floor((Date.now() - live.t0) / 1000) : 0; $('l-t').textContent = (t >= 3600 ? Math.floor(t / 3600) + ':' : '') + String(Math.floor(t / 60) % 60).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); $('l-p').style.width = 100 * done / (done + left || 1) + '%'; }
 function feed(x, y, acc) {
   if (!live) return; me = { xy: [x, y], acc }; const v = live.g.update(x, y, acc);
+  $('l-nav').hidden = v.state !== 'go' || !!live.sim || v.d < 60;
   if (v.state === 'go') card('flag', 'Starta ' + dist(v.d), rot(v.dir) + ' tərəf get', '');
   else {
     if (!live.t0) { live.t0 = Date.now(); beep(2, 1040); }
