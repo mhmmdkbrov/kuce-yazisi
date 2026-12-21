@@ -1,0 +1,57 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: Download fresh OpenStreetMap data first
+        type: boolean
+        default: true
+  schedule:
+    - cron: "17 3 3 * *"   # monthly map refresh
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Refresh map data
+        if: github.event_name == 'schedule' || inputs.refresh
+        run: |
+          pip install osmium
+          curl -fL --retry 3 -o "$RUNNER_TEMP/az.osm.pbf" https://download.geofabrik.de/asia/azerbaijan-latest.osm.pbf
+          python scripts/build_data.py "$RUNNER_TEMP/az.osm.pbf"
+          node scripts/check.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "Refresh map data" && git push)
+
+      - name: Collect site files
+        run: |
+          mkdir site
+          cp -r index.html app.js core.js live.js worker.js regions.json data site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v4
