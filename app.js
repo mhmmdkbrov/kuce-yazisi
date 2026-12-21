@@ -86,7 +86,7 @@ addEventListener('keydown', e => { if (/INPUT/.test(e.target.tagName) || live) r
 
 /* ---------- results ---------- */
 const time = m => m < 60 ? Math.round(m) + ' dəq' : Math.floor(m / 60) + ' s ' + String(Math.round(m % 60)).padStart(2, '0') + ' dəq';
-function where(c) { const [x, y] = toXY(...c); let b = null; for (const s of metro) { const d = Math.hypot(s[1] - x, s[2] - y); if (!b || d < b.d) b = { d, s }; } if (!b) return region.name; const M = b.s[3] === 'p' ? ['', ''] : [' metrosu', ' metrosundan']; if (b.d < 650) return b.s[0] + M[0] + ' yanı'; const dir = ['şərq', 'şimal-şərq', 'şimal', 'şimal-qərb', 'qərb', 'cənub-qərb', 'cənub', 'cənub-şərq'][(Math.round(Math.atan2(y - b.s[2], x - b.s[1]) / (Math.PI / 4)) + 8) % 8]; return M[1] ? b.s[0] + M[1] + ' ' + (b.d / 1000).toFixed(1) + ' km ' + dir : b.s[0] + ', ' + (b.d / 1000).toFixed(1) + ' km ' + dir; }
+function where(c) { const [x, y] = toXY(...c); let b = null; for (const s of metro) { const d = Math.hypot(s[1] - x, s[2] - y); if (!b || d < b.d) b = { d, s }; } if (!b) return region.name; if (b.s[3] === 'p' && b.d > 2000) b = { s: [region.name + ' mərkəzi', ...toXY(...region.center), 'c'], d: 0 }, b.d = Math.hypot(b.s[1] - x, b.s[2] - y); const M = b.s[3] === 'c' ? ['', 'ndən'] : b.s[3] === 'p' ? ['', ''] : [' metrosu', ' metrosundan']; if (b.d < 650) return b.s[0] + M[0] + ' yanı'; const dir = ['şərq', 'şimal-şərq', 'şimal', 'şimal-qərb', 'qərb', 'cənub-qərb', 'cənub', 'cənub-şərq'][(Math.round(Math.atan2(y - b.s[2], x - b.s[1]) / (Math.PI / 4)) + 8) % 8]; return M[1] ? b.s[0] + M[1] + ' ' + (b.d / 1000).toFixed(1) + ' km ' + dir : b.s[0] + ', ' + (b.d / 1000).toFixed(1) + ' km ' + dir; }
 function thumb(r, col) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of r.xy) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, -y); d = Math.max(d, -y); } const s = Math.min(56 / (c - a), 36 / (d - b)); return `<svg viewBox="0 0 62 42" aria-hidden="true"><path fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" d="M${r.xy.map(p => (31 + (p[0] - (a + c) / 2) * s).toFixed(1) + ' ' + (21 + (-p[1] - (b + d) / 2) * s).toFixed(1)).join('L')}"/></svg>`; }
 const far = r => me ? '<br>starta ' + dist(Math.hypot(r.xy[0][0] - me.xy[0], r.xy[0][1] - me.xy[1])) : '';
 let last = null;
@@ -194,7 +194,7 @@ async function open(id) {
     const [b, mt, start] = await Promise.all([get(dir + 'base.json'), get(dir + 'metro.json'), get(dir + 'start.json').catch(() => null)]); if (n !== load) return;
     const g = { w: new Path2D, l: new Path2D, g: new Path2D, land: new Path2D }; g.land.rect(-9000, -30000, 42000, 40000);
     for (const r of b) { const p = g[r[0]]; for (let i = 1; i < r.length; i += 2) { const [x, y] = m5(r[i], r[i + 1]); i > 1 ? p.lineTo(x, -y) : p.moveTo(x, -y); } p.closePath(); }
-    for (let i = 0; i < 8; i++) g[i] = new Path2D; layers = g; metro = mt.map(s => [s[0], ...toXY(s[1], s[2]), s[3] || 'm']);
+    for (let i = 0; i < 8; i++) g[i] = new Path2D; layers = g; metro = mt.map(s => [s[0].replace(/\s*\d+-c[iıuü]\s+çıxış$/, ''), ...toXY(s[1], s[2]), s[3] || 'm']);
     if (start) show(start[0].r, start[0].q); drawn = null; paint();
     const [nodes, edges] = await Promise.all([get(dir + 'nodes.json'), get(dir + 'edges.json')]); if (n !== load) return;
     for (const e of edges) { const p = g[e[0]], a = m5(...nodes[e[2]]), z = m5(...nodes[e[3]]); p.moveTo(a[0], -a[1]); for (let i = 4; i < e.length; i += 2) { const q = m5(e[i], e[i + 1]); p.lineTo(q[0], -q[1]); } p.lineTo(z[0], -z[1]); }
